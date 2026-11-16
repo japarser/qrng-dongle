@@ -9707,7 +9707,7 @@
 				)
 			)
 		)
-		(property "Value" "GREEN"
+		(property "Value" "RED"
 			(at 67.31 317.5 0)
 			(effects
 				(font
@@ -9742,7 +9742,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "19-217/GHC-YR1S2/3T"
+		(property "MPN" "KT-0603R"
 			(at 67.31 322.58 0)
 			(effects
 				(font
@@ -9751,7 +9751,7 @@
 				(hide yes)
 			)
 		)
-		(property "LCSC" "C72043"
+		(property "LCSC" "C2286"
 			(at 67.31 322.58 0)
 			(effects
 				(font

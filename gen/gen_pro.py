@@ -10,7 +10,7 @@ pro = {
                 # JLCPCB multilayer capability: 0.09 mm trace/space, 0.2 mm drill / 0.45 mm via.
                 # We stay well inside it.
                 "min_clearance": 0.127,
-                "min_copper_edge_clearance": 0.3,
+                "min_copper_edge_clearance": 0.25,
                 "min_hole_clearance": 0.25,
                 "min_hole_to_hole": 0.5,
                 "min_through_hole_diameter": 0.3,
