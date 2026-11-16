@@ -1,0 +1,5 @@
+.venv/
+*.bak
+*-backups/
+*.lck
+fp-info-cache
