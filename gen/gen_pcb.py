@@ -48,7 +48,7 @@ PLACE = {
     'C11': (33.8, 1.5, 0, 'F'),       # VIO pin 50
     'C14': (22.2, 21.2, 0, 'F'),      # VBAT
     'C13': (24.4, 21.2, 0, 'F'),      # VDD pin 11
-    'C17': (22.2, 23.2, 0, 'F'),      # NRST
+    'C17': (29.4, 21.0, 0, 'F'),      # NRST
     'Y1': (27.6, 23.4, 0, 'F'),
     'C18': (24.3, 23.6, 0, 'F'),
     'C19': (31.0, 23.8, 0, 'F'),
@@ -496,8 +496,14 @@ def patch_dsn(plan):
     U = lambda v: '%d' % round(v * 1000)
     for net, pts, new, side in plan:
         vx, vy = OX + pts[-1][0], -(OY + pts[-1][1])
-        ko.append('    (keepout "" (path %s.Cu %s  %s))' % (side, U(STUB_W), '  '.join(
-            '%s %s' % (U(OX + x), U(-(OY + y))) for x, y in pts)))
+        for (x1, y1), (x2, y2) in zip(pts, pts[1:]):       # each stub segment as a rectangle
+            L = ((x2 - x1) ** 2 + (y2 - y1) ** 2) ** 0.5 or 1e-9
+            ux, uy = (x2 - x1) / L, (y2 - y1) / L
+            h = STUB_W / 2
+            cs = [(x1 - uy * h, y1 + ux * h), (x2 - uy * h, y2 + ux * h), (x2 + uy * h, y2 - ux * h), (x1 + uy * h, y1 - ux * h)]
+            cs.append(cs[0])
+            ko.append('    (keepout "" (polygon %s.Cu 0  %s))' % (side, '  '.join(
+                '%s %s' % (U(OX + x), U(-(OY + y))) for x, y in cs)))
         if new:
             for lay in ('F.Cu', 'B.Cu'):
                 ko.append('    (keepout "" (circle %s %s %s %s))' % (lay, U(VIA_D), U(vx), U(vy)))

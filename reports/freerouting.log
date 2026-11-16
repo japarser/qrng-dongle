@@ -1,11 +1,8 @@
-2026-11-16 08:23:10.982 [main] INFO  Freerouting v1.9.0 (build-date: 2023-10-30)
-2026-11-16 08:23:12.028 [main] INFO  Opening 'routing/qrng.dsn'...
-2026-11-16 08:23:12.222 [main] WARN  Structure.insert_keepout: keepout is not an area at 'null'
-2026-11-16 08:23:12.225 [main] WARN  Structure.insert_keepout: keepout is not an area at 'null'
-2026-11-16 08:23:12.229 [main] WARN  Structure.insert_keepout: keepout is not an area at 'null'
-2026-11-16 08:23:12.231 [main] WARN  Structure.insert_keepout: keepout is not an area at 'null'
-2026-11-16 08:23:12.234 [main] WARN  Structure.insert_keepout: keepout is not an area at 'null'
-2026-11-16 08:23:12.236 [main] WARN  Structure.insert_keepout: keepout is not an area at 'null'
-2026-11-16 08:23:12.239 [main] WARN  Structure.insert_keepout: keepout is not an area at 'null'
-2026-11-16 08:23:12.241 [main] WARN  Structure.insert_keepout: keepout is not an area at 'null'
-2026-11-16 08:23:12.549 [ForkJoinPool.commonPool-worker-1] INFO  New version available: v2.5.0
+2026-11-16 08:29:52.720 [main] INFO  Freerouting v1.9.0 (build-date: 2023-10-30)
+2026-11-16 08:29:53.764 [main] INFO  Opening 'routing/qrng.dsn'...
+2026-11-16 08:29:54.021 [ForkJoinPool.commonPool-worker-1] INFO  New version available: v2.5.0
+2026-11-16 08:29:55.243 [Thread-28] INFO  Starting auto-routing...
+2026-11-16 08:29:58.330 [Thread-28] INFO  Auto-routing was completed in 3.08 seconds.
+2026-11-16 08:29:58.445 [Thread-28] INFO  Starting route optimization on 1 thread...
+2026-11-16 08:30:25.102 [Thread-28] INFO  Route optimization was completed in 26.65 seconds and it improved the design by ~51.02%.
+2026-11-16 08:30:25.110 [Thread-28] INFO  Saving 'routing/qrng.ses'...
