@@ -6,3 +6,6 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
       kicad kicad-symbols kicad-footprints python3 default-jre-headless curl ca-certificates zip \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /work
+# global library tables so ERC/DRC can resolve the stock libraries
+RUN mkdir -p /root/.config/kicad/9.0 \
+    && cp /usr/share/kicad/template/sym-lib-table /usr/share/kicad/template/fp-lib-table /root/.config/kicad/9.0/
