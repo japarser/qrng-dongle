@@ -1,13 +1,10 @@
 ** Drc report for qrng-dongle.kicad_pcb **
-** Created on 2026-11-16T08:30:26+0000 **
+** Created on 2026-11-16T08:33:41+0000 **
 
-** Found 2 DRC violations **
+** Found 1 DRC violations **
 [lib_footprint_mismatch]: Footprint 'USB_C_Receptacle_HRO_TYPE-C-31-M-12' does not match copy in library 'Connector_USB'.
     Local override; warning
     @(103.1500 mm, 113.0000 mm): Footprint J1
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; warning
-    @(144.0000 mm, 101.0000 mm): PCB text 'QRNG DONGLE rA' on F.Silkscreen
 
 ** Found 0 unconnected pads **
 

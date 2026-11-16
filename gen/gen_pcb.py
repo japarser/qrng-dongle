@@ -219,7 +219,7 @@ def place():
     rect_zone(board, nets['+3V3'], pcbnew.In2_Cu, '3V3_PLANE', 0, thermal=False)
 
     # silkscreen
-    text(board, 'QRNG DONGLE rA', 44.0, 1.0, 0.8)
+    text(board, 'QRNG DONGLE rA  OV2640 + CH32V307', 27.0, 6.0, 1.0, pcbnew.B_SilkS)
     text(board, 'BOOT', 13.4, 19.0, 0.8)
     text(board, 'CAMERA HEAD + LED', 60.0, 6.2, 0.8)
     text(board, 'UNDER LIGHT-TIGHT CAP', 60.0, 19.8, 0.8)

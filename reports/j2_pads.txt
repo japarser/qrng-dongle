@@ -1,0 +1,27 @@
+J2 Jushuo_AFC07-S24FCA-00_1x24-1MP_P0.50_Horizontal rot 90.0
+  1   x= 43.90 y= 18.75  /DVP_D0
+  2   x= 43.90 y= 18.25  /DVP_D1
+  3   x= 43.90 y= 17.75  /DVP_D4
+  4   x= 43.90 y= 17.25  /DVP_D3
+  5   x= 43.90 y= 16.75  /DVP_D5
+  6   x= 43.90 y= 16.25  /DVP_D2
+  7   x= 43.90 y= 15.75  /DVP_D6
+  8   x= 43.90 y= 15.25  /PCLK_CAM
+  9   x= 43.90 y= 14.75  /DVP_D7
+  10  x= 43.90 y= 14.25  /GND
+  11  x= 43.90 y= 13.75  /DVP_D8
+  12  x= 43.90 y= 13.25  /XCLK
+  13  x= 43.90 y= 12.75  /DVP_D9
+  14  x= 43.90 y= 12.25  /+3V3
+  15  x= 43.90 y= 11.75  /+1V2
+  16  x= 43.90 y= 11.25  /DVP_HREF
+  17  x= 43.90 y= 10.75  /CAM_PWDN
+  18  x= 43.90 y= 10.25  /DVP_VSYNC
+  19  x= 43.90 y=  9.75  /CAM_RESET
+  20  x= 43.90 y=  9.25  /SCCB_SCL
+  21  x= 43.90 y=  8.75  /+2V8
+  22  x= 43.90 y=  8.25  /SCCB_SDA
+  23  x= 43.90 y=  7.75  /GND
+  24  x= 43.90 y=  7.25  unconnected-(J2-Pin_24-Pad24)
+  MP  x= 46.25 y= 20.40  /GND
+  MP  x= 46.25 y=  5.60  /GND
