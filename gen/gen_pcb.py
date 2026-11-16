@@ -55,16 +55,16 @@ PLACE = {
     'C15': (32.0, 21.2, 0, 'F'),      # VDDA
     'C16': (33.2, 23.0, 0, 'F'),      # VDDA/VREF+ 1u
     'C12': (36.9, 18.6, 90, 'F'),     # VDD pin 28
-    'R8': (38.2, 5.2, 0, 'F'),
-    'R9': (38.2, 6.4, 0, 'F'),
-    'R5': (37.0, 10.2, 90, 'F'),
-    'R12': (38.8, 11.4, 90, 'F'),     # LED PWM filter stage 1 at the MCU
-    'C20': (40.2, 11.4, 90, 'F'),
-    'R7': (40.2, 15.25, 180, 'F'),    # PCLK series at the connector
-    'J2': (44.0, 13.0, 90, 'F'),
-    'C5': (40.4, 4.4, 0, 'F'),        # AVDD at connector
-    'C7': (40.4, 21.2, 0, 'F'),       # DVDD at connector
-    'C8': (40.4, 22.6, 0, 'F'),       # DOVDD at connector
+    'R8': (36.2, 1.5, 0, 'F'),
+    'R9': (38.4, 1.5, 0, 'F'),
+    'R5': (36.9, 21.4, 90, 'F'),
+    'R12': (36.0, 24.6, 0, 'F'),      # LED PWM filter stage 1 near the MCU
+    'C20': (38.2, 24.6, 0, 'F'),
+    'R7': (41.6, 15.25, 180, 'F'),    # PCLK series at the connector
+    'J2': (45.5, 13.0, 90, 'F'),
+    'C5': (41.9, 4.4, 0, 'F'),        # AVDD at connector
+    'C7': (41.9, 21.2, 0, 'F'),       # DVDD at connector
+    'C8': (41.9, 22.6, 0, 'F'),       # DOVDD at connector
     'U3': (52.0, 2.5, 0, 'F'),
     'C3': (48.2, 2.0, 0, 'F'),
     'C4': (55.6, 1.6, 0, 'F'),
@@ -234,7 +234,12 @@ def place():
     pcbnew.SaveBoard(PCB, board)
     board = pcbnew.LoadBoard(PCB)
     ok = pcbnew.ExportSpecctraDSN(board, DSN)
-    print('placed %d footprints, %d nets; DSN export %s' % (len(D.PARTS), len(nets), ok))
+    plan = plan_fanout(board)
+    patch_dsn(plan)
+    nv = add_fanout(board, plan)
+    pcbnew.SaveBoard(PCB, board)
+    print('placed %d footprints, %d nets; DSN export %s; plane fanout: %d stubs, %d vias'
+          % (len(D.PARTS), len(nets), ok, len(plan), nv))
 
 
 def padpos(board, ref, num):
@@ -302,23 +307,222 @@ def usb_routes(board):
     seg(dp, [u_dp_out, (xk - 0.5, u_dp_out[1]), (xk - 0.5 + abs(m_dp[1] - u_dp_out[1]), m_dp[1]), m_dp])
 
 
+def _dist_pt_seg(px, py, ax, ay, bx, by):
+    dx, dy = bx - ax, by - ay
+    L2 = dx * dx + dy * dy
+    t = 0.0 if L2 == 0 else max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / L2))
+    cx, cy = ax + t * dx, ay + t * dy
+    return ((px - cx) ** 2 + (py - cy) ** 2) ** 0.5
+
+
+def _dist_pt_rect(px, py, r):
+    dx = max(r[0] - px, 0.0, px - r[2])
+    dy = max(r[1] - py, 0.0, py - r[3])
+    return (dx * dx + dy * dy) ** 0.5
+
+
+VIA_D, VIA_H, CLR, STUB_W = 0.6, 0.3, 0.15, 0.25
+
+
+def plan_fanout(board):
+    """Plane connections for every SMD pad on GND / +3V3: a short stub and a
+    through via to the In1 (GND) / In2 (+3V3) planes.  Returns
+    [(netname, (padx, pady), (viax, viay))] in board-local mm.  Deterministic
+    greedy search with explicit clearance checks against pads, the USB tracks
+    and the vias chosen so far (the autorouter then gets them as keepouts)."""
+    pads = []          # (net, rect, ref)
+    for fp in board.GetFootprints():
+        for pad in fp.Pads():
+            bb = pad.GetBoundingBox()
+            pads.append((pad.GetNetname(), (pcbnew.ToMM(bb.GetLeft()) - OX, pcbnew.ToMM(bb.GetTop()) - OY,
+                                            pcbnew.ToMM(bb.GetRight()) - OX, pcbnew.ToMM(bb.GetBottom()) - OY),
+                         fp.GetReference(), pad,
+                         '*' if pad.GetAttribute() != pcbnew.PAD_ATTRIB_SMD else ('B' if fp.IsFlipped() else 'F')))
+    segs = []          # existing tracks (USB): (net, ax, ay, bx, by, halfwidth)
+    vias = []          # (net, x, y)
+    for t in board.GetTracks():
+        if not t.IsLocked():
+            continue           # only the hand-placed (locked) USB routing is an input
+        if t.Type() == pcbnew.PCB_VIA_T:
+            q = t.GetPosition()
+            vias.append((t.GetNetname(), pcbnew.ToMM(q.x) - OX, pcbnew.ToMM(q.y) - OY))
+        else:
+            a, b = t.GetStart(), t.GetEnd()
+            segs.append((t.GetNetname(), pcbnew.ToMM(a.x) - OX, pcbnew.ToMM(a.y) - OY,
+                         pcbnew.ToMM(b.x) - OX, pcbnew.ToMM(b.y) - OY, pcbnew.ToMM(t.GetWidth()) / 2))
+    u1 = board.FindFootprintByReference('U1').GetPosition()
+    u1c = (pcbnew.ToMM(u1.x) - OX, pcbnew.ToMM(u1.y) - OY)
+    plan = []
+
+    def ok_point(net, x, y, radius, side='*'):
+        """copper disc of the given radius at (x, y) on net: clear of other nets?
+        side '*' = through (via), else the copper side of a stub."""
+        for pnet, r, ref, pad, pside in pads:
+            if pnet != net and (side == '*' or pside in ('*', side)) and _dist_pt_rect(x, y, r) < radius + CLR + 0.02:
+                return False
+        for snet, ax, ay, bx, by, hw in segs:
+            if snet != net and _dist_pt_seg(x, y, ax, ay, bx, by) < radius + hw + CLR + 0.02:
+                return False
+        return True
+
+    def ok_via(net, x, y):
+        if not (0.8 <= x <= BW - 0.8 and 0.8 <= y <= BH - 0.8):
+            return False
+        if not ok_point(net, x, y, VIA_D / 2):
+            return False
+        for vnet, vx, vy in vias:
+            d = ((x - vx) ** 2 + (y - vy) ** 2) ** 0.5
+            if d < (VIA_H + 0.5 + 0.02) or (vnet != net and d < VIA_D + CLR + 0.02):
+                return False
+        # keep clear of plated holes of through-hole pads (hole-to-hole)
+        for pnet, r, ref, pad, pside in pads:
+            if pad.GetAttribute() in (pcbnew.PAD_ATTRIB_PTH, pcbnew.PAD_ATTRIB_NPTH) and _dist_pt_rect(x, y, r) < 0.5 + VIA_H / 2:
+                return False
+        return True
+
+    def ok_stub(net, side, *pts):
+        return all(ok_seg(net, side, a, b) for a, b in zip(pts, pts[1:]))
+
+    def ok_seg(net, side, a, b):
+        n = max(2, int(((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5 / 0.05))
+        for i in range(n + 1):
+            x = a[0] + (b[0] - a[0]) * i / n; y = a[1] + (b[1] - a[1]) * i / n
+            if not ok_point(net, x, y, STUB_W / 2, side):
+                return False
+            for vnet, vx, vy in vias:
+                if vnet != net and ((x - vx) ** 2 + (y - vy) ** 2) ** 0.5 < STUB_W / 2 + VIA_D / 2 + CLR + 0.02:
+                    return False
+        return True
+
+    todo = [(n, r, ref, pad, side) for n, r, ref, pad, side in pads
+            if n in ('/GND', '/+3V3') and pad.GetAttribute() == pcbnew.PAD_ATTRIB_SMD]
+    # fine-pitch parts first (fewest options)
+    todo.sort(key=lambda t: (0 if t[2] in ('U1', 'J2', 'J1') else 1, t[2], t[3].GetNumber()))
+    for net, r, ref, pad, side in todo:
+        cx, cy = (r[0] + r[2]) / 2, (r[1] + r[3]) / 2
+        hx, hy = (r[2] - r[0]) / 2, (r[3] - r[1]) / 2
+        # reuse a same-net via that is already next to this pad
+        reuse = None
+        for vnet, vx, vy in vias:
+            if vnet == net and _dist_pt_rect(vx, vy, r) < 0.9 and ok_stub(net, side, (cx, cy), (vx, vy)):
+                reuse = (vx, vy); break
+        if reuse:
+            plan.append((net, [(cx, cy), reuse], False, side))
+            continue
+        cands = []
+        if ref == 'U1':                      # inward, under the package
+            ux, uy = (1 if u1c[0] > cx else -1, 0) if hx > hy else (0, 1 if u1c[1] > cy else -1)
+            for d in (1.45, 1.8, 2.4, 3.1, 3.9):
+                for lat in (0.0, 0.4, -0.4, 0.8, -0.8):
+                    # straight in past the pad row, then a dog-leg to the via
+                    knee = (cx + ux * 1.05, cy + uy * 1.05)
+                    cands.append(((cx + ux * d + abs(uy) * lat, cy + uy * d + abs(ux) * lat), knee))
+        elif ref in ('J2', 'J1'):            # along the pad axis
+            # J2: first choice is under the connector body (tented via, no copper
+            # there), which keeps the signal fan-in side of the pad row free
+            for sgn in ((1, -1) if ref == 'J2' else (1,)):
+                for d in (1.25, 1.95, 2.65, 3.35):
+                    for off in (0.0, 0.25, -0.25):
+                        cands.append((cx + sgn * d, cy + off))
+        else:
+            for d in (0.75, 1.0, 1.3, 1.7, 2.2, 2.8, 3.5):
+                for ux, uy in ((1, 0), (-1, 0), (0, 1), (0, -1), (0.7, 0.7), (-0.7, 0.7), (0.7, -0.7), (-0.7, -0.7)):
+                    ex = hx if ux else 0.0
+                    ey = hy if uy else 0.0
+                    cands.append((cx + ux * (ex + d * 0.7), cy + uy * (ey + d * 0.7)))
+        for c in cands:
+            knee = None
+            if isinstance(c[0], tuple):
+                c, knee = c
+            vx, vy = round(c[0], 3), round(c[1], 3)
+            pts = [(cx, cy)] + ([knee] if knee else []) + [(vx, vy)]
+            if ok_via(net, vx, vy) and ok_stub(net, side, *pts):
+                vias.append((net, vx, vy))
+                plan.append((net, pts, True, side))
+                break
+        else:
+            raise SystemExit('fanout: no via position for %s pad %s (%s)' % (ref, pad.GetNumber(), net))
+    return plan
+
+
+def add_fanout(board, plan):
+    have, have_t = set(), set()
+    L = lambda v: round(pcbnew.ToMM(v), 3)
+    for t in board.GetTracks():
+        if t.Type() == pcbnew.PCB_VIA_T:
+            q = t.GetPosition()
+            have.add((round(L(q.x) - OX, 3), round(L(q.y) - OY, 3)))
+        else:
+            a, b = t.GetStart(), t.GetEnd()
+            have_t.add((round(L(a.x) - OX, 3), round(L(a.y) - OY, 3), round(L(b.x) - OX, 3), round(L(b.y) - OY, 3)))
+    nv = 0
+    for net, pts, new, side in plan:
+        ni = board.FindNet(net)
+        v = pts[-1]
+        for a, b in zip(pts, pts[1:]):
+            if (round(a[0], 3), round(a[1], 3), round(b[0], 3), round(b[1], 3)) in have_t:
+                continue
+            t = pcbnew.PCB_TRACK(board)
+            t.SetStart(P(*a)); t.SetEnd(P(*b)); t.SetWidth(MM(STUB_W)); t.SetNet(ni)
+            t.SetLayer(pcbnew.B_Cu if side == 'B' else pcbnew.F_Cu)
+            board.Add(t)
+        if new and (round(v[0], 3), round(v[1], 3)) not in have:
+            via = pcbnew.PCB_VIA(board)
+            via.SetPosition(P(*v)); via.SetWidth(pcbnew.F_Cu, MM(VIA_D)); via.SetDrill(MM(VIA_H)); via.SetNet(ni)
+            board.Add(via)
+            nv += 1
+    return nv
+
+
+def patch_dsn(plan):
+    """Make the Specctra file describe what the autorouter should do: route the
+    signal nets on F.Cu/B.Cu only.  The planes and the GND/+3V3 nets are taken
+    out (they are connected by plan_fanout), the plane layers are typed
+    'power', and the fanout stubs/vias are passed as keepouts."""
+    import re
+    dsn = open(DSN).read()
+    for lay in ('In1.Cu', 'In2.Cu'):
+        a = '(layer %s\n      (type signal)' % lay
+        assert a in dsn
+        dsn = dsn.replace(a, '(layer %s\n      (type power)' % lay)
+    dsn, n = re.subn(r'\n    \(plane /(?:GND|\+3V3) \(polygon [^)]*\)\)', '', dsn)
+    assert n == 2, n
+    dsn, n = re.subn(r'\n    \(net /(?:GND|\+3V3)\n      \(pins [^)]*\)\n    \)', '', dsn)
+    assert n == 2, n
+    head, tail = dsn.split('(class ', 1)
+    tail = re.sub(r'(?<=\s)/(?:GND|\+3V3)(?=\s)', '', '(class ' + tail)
+    dsn = head + tail
+    ko = []
+    U = lambda v: '%d' % round(v * 1000)
+    for net, pts, new, side in plan:
+        vx, vy = OX + pts[-1][0], -(OY + pts[-1][1])
+        ko.append('    (keepout "" (path %s.Cu %s  %s))' % (side, U(STUB_W), '  '.join(
+            '%s %s' % (U(OX + x), U(-(OY + y))) for x, y in pts)))
+        if new:
+            for lay in ('F.Cu', 'B.Cu'):
+                ko.append('    (keepout "" (circle %s %s %s %s))' % (lay, U(VIA_D), U(vx), U(vy)))
+    # pull the routing boundary in by 0.15 mm: with the router's own 0.15 mm
+    # clearance this keeps copper >= 0.3 mm from the board edge
+    b0 = dsn.index('(boundary'); b1 = dsn.index('(keepout', b0) if '(keepout' in dsn[b0:b0 + 400] else dsn.index('(via ', b0)
+    blk = dsn[b0:b1]
+    for old, new in (('%d' % ((OX + BW) * 1000), '%d' % ((OX + BW - 0.15) * 1000)), ('-%d' % ((OY + BH) * 1000), '-%d' % ((OY + BH - 0.15) * 1000)),
+                     (' %d ' % (OX * 1000), ' %d ' % ((OX + 0.15) * 1000)), ('-%d' % (OY * 1000), '-%d' % ((OY + 0.15) * 1000))):
+        assert old in blk, old
+        blk = blk.replace(old, new)
+    dsn = dsn[:b0] + blk + dsn[b1:]
+    a = '    (via "Via[0-3]_600:300_um")'
+    assert a in dsn
+    dsn = dsn.replace(a, '\n'.join(ko) + '\n' + a, 1)
+    open(DSN, 'w').write(dsn)
+
+
 def import_ses():
     board = pcbnew.LoadBoard(PCB)
-    # Freerouting cannot be kept off the plane layers from the command line
-    # (typing them 'power' leaves every plane connection unrouted), so any
-    # segment it put on the GND plane layer is moved to the +3V3 plane layer:
-    # vias are through-hole, so connectivity is unchanged, and it is the
-    # supply plane that gets the slot, not the reference plane. DRC checks it.
-    ses = open(SES).read()
-    n_in1 = ses.count('(path In1.Cu')
-    tmp = SES + '.tmp'
-    open(tmp, 'w').write(ses.replace('(path In1.Cu', '(path In2.Cu'))
-    ok = pcbnew.ImportSpecctraSES(board, tmp)
-    os.remove(tmp)
+    ok = pcbnew.ImportSpecctraSES(board, SES)
     inner = [t for t in board.GetTracks() if t.GetLayer() in (pcbnew.In1_Cu, pcbnew.In2_Cu) and t.Type() != pcbnew.PCB_VIA_T]
-    print('SES import', ok, 'tracks:', len(board.GetTracks()), '| moved In1->In2 paths:', n_in1,
-          '| inner-layer segments: %d, total %.1f mm' % (len(inner), sum(pcbnew.ToMM(t.GetLength()) for t in inner)))
+    print('SES import', ok, 'tracks:', len(board.GetTracks()), '| inner-layer segments:', len(inner))
     usb_routes(board)
+    add_fanout(board, plan_fanout(board))
     gnd = board.FindNet('/GND')
     rect_zone(board, gnd, pcbnew.F_Cu, 'GND_TOP', 0, thermal=True)
     rect_zone(board, gnd, pcbnew.B_Cu, 'GND_BOT', 0, thermal=True)
