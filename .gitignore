@@ -7,3 +7,5 @@ __pycache__/
 *.kicad_prl
 reports/*.png
 tools/*.jar
+core
+logs/
