@@ -188,7 +188,7 @@ for i, n in enumerate(range(9, 16)):            # C9..C15: VDD x3, VIO x2, VBAT,
 C('C16', '1u', 'C1u', '+3V3')                   # VDDA / VREF+
 C('C17', '100n', 'C100n', 'NRST')
 part('Y1', 'Device:Crystal_GND24', '8MHz', 'Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm',
-     {1: 'OSC_IN', 3: 'OSC_OUT', 2: 'GND', 4: 'GND'}, 'X322508MSB4SI', 'C9002')
+     {1: 'OSC_IN', 3: 'OSC_OUT', 2: 'GND', 4: 'GND'}, 'XL2EL89COI-111YLC-8M', 'C2973805')
 C('C18', '20p', 'C20p', 'OSC_IN')
 C('C19', '20p', 'C20p', 'OSC_OUT')
 part('SW1', 'Switch:SW_Push', 'BOOT', 'Button_Switch_SMD:SW_Push_1P1T_XKB_TS-1187A',
@@ -218,7 +218,7 @@ part('D1', 'Device:LED', 'WHITE', FP_LED, {1: 'GND', 2: 'LED_A'}, 'KT-0603W', 'C
 
 # ---- status LED ---------------------------------------------------------------
 R('R16', '1k', 'R1k', 'STAT_LED', 'STAT_A')
-part('D2', 'Device:LED', 'GREEN', FP_LED, {1: 'GND', 2: 'STAT_A'}, '19-217/GHC-YR1S2/3T', 'C72043')
+part('D2', 'Device:LED', 'RED', FP_LED, {1: 'GND', 2: 'STAT_A'}, 'KT-0603R', 'C2286')
 
 # ---- debug / programming pads (WCH-LinkE 2-wire + UART) ------------------------
 for i, net in enumerate(['+3V3', 'GND', 'SWDIO', 'SWCLK', 'NRST', 'DBG_TX', 'DBG_RX'], 1):

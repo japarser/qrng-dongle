@@ -3,3 +3,7 @@
 *-backups/
 *.lck
 fp-info-cache
+__pycache__/
+*.kicad_prl
+reports/*.png
+tools/*.jar

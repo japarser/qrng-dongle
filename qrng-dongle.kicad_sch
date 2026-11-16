@@ -8220,7 +8220,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "X322508MSB4SI"
+		(property "MPN" "XL2EL89COI-111YLC-8M"
 			(at 168.91 200.66 0)
 			(effects
 				(font
@@ -8229,7 +8229,7 @@
 				(hide yes)
 			)
 		)
-		(property "LCSC" "C9002"
+		(property "LCSC" "C2973805"
 			(at 168.91 200.66 0)
 			(effects
 				(font

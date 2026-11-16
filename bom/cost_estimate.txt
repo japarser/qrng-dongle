@@ -1,0 +1,35 @@
+LCSC      MPN                    qty  type  $@10brd  refs
+C23733    CL05A475MP5NRNC        1    BASIC 0.0192   C1
+C1554     0402CG200J500NT        2    BASIC 0.0066   C18,C19
+C19702    CL10A106KP8NNNC        1    BASIC 0.0824   C2
+C52923    CL05A105KA5NQNC        6    BASIC 0.0858   C3,C4,C6,C16,C20,C21
+C1525     CL05B104KO5NNNC        11   BASIC 0.0660   C5,C7,C8,C9,C10,C11,C12,C13,C14,C15,C17
+C2290     KT-0603W               1    BASIC 0.0122   D1
+C2286     KT-0603R               1    BASIC 0.0073   D2
+C165948   TYPE-C-31-M-12         1    ext   0.1858   J1
+C262567   AFC07-S24FCA-00        1    ext   0.1304   J2
+C25905    0402WGF5101TCE         2    BASIC 0.0018   R1,R2
+C11702    0402WGF1001TCE         2    BASIC 0.0022   R14,R16
+C25890    0402WGF3301TCE         1    BASIC 0.0010   R15
+C25744    0402WGF1002TCE         5    BASIC 0.0145   R3,R4,R5,R10,R11
+C25105    0402WGF330JTCE         2    BASIC 0.0020   R6,R7
+C25900    0402WGF4701TCE         4    BASIC 0.0044   R8,R9,R12,R13
+C318884   TS-1187A-B-A-B         1    BASIC 0.0197   SW1
+C2943979  CH32V307VCT6           1    ext   2.9284   U1
+C82942    ME6211C33M5G-N         1    ext   0.0510   U2
+C53099    ME6211C28M5G-N         1    ext   0.0568   U3
+C236672   ME6211C12M5G-N         1    ext   0.0545   U4
+C7519     USBLC6-2SC6            1    ext   0.1639   U5
+C2973805  XL2EL89COI-111YLC-8M   1    ext   0.1647   Y1
+
+unique BOM lines: 22, of which extended: 8 (C165948, C236672, C262567, C2943979, C2973805, C53099, C7519, C82942)
+solder joints: 253
+
+per board, USD                          qty 5     qty 10    qty 100
+components (JLC parts DB)                4.52       4.06       3.32
+PCB 4-layer 70x26 mm (assumed)           1.40       0.90       0.45
+SMT setup+stencil+ext fees (assumed)       6.70       3.35       0.34
+SMT per-joint (assumed)                  0.43       0.43       0.43
+OV2640 module (assumed)                  3.00       3.00       2.00
+TOTAL ex shipping/tax                   16.05      11.74       6.53
+  of which silicon+passives+module       7.52       7.06       5.32
