@@ -13,7 +13,7 @@ import design as D
 db = json.load(open(os.path.join(HERE, 'jlc_parts.json')))['parts']
 
 ASSUMED = {
-    'pcb_4layer_70x26': {5: 7.0, 10: 9.0, 100: 45.0},   # USD per lot, ENIG not included (unverified)
+    'pcb_4layer_72x26': {5: 7.0, 10: 9.0, 100: 45.0},   # USD per lot, ENIG not included (unverified; same figure as assumed for 70x26)
     'smt_setup': 8.0, 'stencil': 1.5,                    # economic PCBA, single side
     'extended_fee': 3.0,                                 # per unique extended part
     'per_joint': 0.0017,
@@ -52,13 +52,13 @@ if __name__ == '__main__':
             tot[q] += unit_price(rec, q * len(l['refs'])) * len(l['refs'])
         print('%-9s %-22s %-4d %-5s %-8.4f %s' % (k, l['mpn'], len(l['refs']), typ,
               unit_price(rec, 10 * len(l['refs'])) * len(l['refs']), ','.join(l['refs'])))
-    npads = {'U1': 100, 'J1': 20, 'J2': 26, 'U2': 5, 'U3': 5, 'U4': 5, 'U5': 6, 'Y1': 4, 'SW1': 4}
+    npads = {'U1': 100, 'J1': 20, 'J2': 26, 'U2': 5, 'U3': 5, 'U4': 5, 'U5': 6, 'Y1': 4, 'SW1': 4, 'Q1': 3}
     joints = sum(npads.get(p['ref'], 2) for p in D.PARTS if p['bom'])
     print('\nunique BOM lines: %d, of which extended: %d (%s)' % (len(lines), len(ext), ', '.join(sorted(ext))))
     print('solder joints: %d' % joints)
     print('\n%-34s %10s %10s %10s' % ('per board, USD', 'qty 5', 'qty 10', 'qty 100'))
     rows = [('components (JLC parts DB)', {q: tot[q] for q in tot}),
-            ('PCB 4-layer 70x26 mm (assumed)', {q: ASSUMED['pcb_4layer_70x26'][q] / q for q in tot}),
+            ('PCB 4-layer 72x26 mm (assumed)', {q: ASSUMED['pcb_4layer_72x26'][q] / q for q in tot}),
             ('SMT setup+stencil+ext fees (assumed)', {q: (ASSUMED['smt_setup'] + ASSUMED['stencil'] + ASSUMED['extended_fee'] * len(ext)) / q for q in tot}),
             ('SMT per-joint (assumed)', {q: joints * ASSUMED['per_joint'] for q in tot}),
             ('OV2640 module (assumed)', {q: ASSUMED['camera_module'][q] for q in tot})]

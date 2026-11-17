@@ -1,6 +1,6 @@
 {
  "source": "https://jlcsearch.tscircuit.com (JLCPCB parts DB mirror)",
- "retrieved": "2026-11-16",
+ "retrieved": "2026-11-17",
  "parts": {
   "C11702": {
    "lcsc": 11702,
@@ -11,6 +11,18 @@
    "price": "1-999:0.0011,1000-2999:0.001,3000-9999:0.0009,10000-49999:0.0008,50000-50199:0.0008,50200-:0.0008",
    "category": "Resistors",
    "subcategory": "Chip Resistor - Surface Mount",
+   "is_basic": true,
+   "is_preferred": false
+  },
+  "C15195": {
+   "lcsc": 15195,
+   "mfr": "CL05B103KB5NNNC",
+   "package": "0402",
+   "description": "10nF 50V X7R \u00b110% 0402 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS",
+   "stock": null,
+   "price": "1-999:0.0035,1000-2999:0.0032,3000-9999:0.003,10000-49999:0.0029,50000-50199:0.0028,50200-:0.0028",
+   "category": "Capacitors",
+   "subcategory": "Multilayer Ceramic Capacitors MLCC - SMD/SMT",
    "is_basic": true,
    "is_preferred": false
   },
@@ -62,6 +74,18 @@
    "is_basic": true,
    "is_preferred": false
   },
+  "C20526": {
+   "lcsc": 20526,
+   "mfr": "MMBT3904(RANGE:100-300)",
+   "package": "SOT-23",
+   "description": "-55\u2103~+150\u2103 1 NPN 100 100nA 200mA 200mW 300MHz 300mV 40V 6V NPN SOT-23 Bipolar (BJT) ROHS",
+   "stock": null,
+   "price": "1-499:0.0108,500-2999:0.0085,3000-5999:0.0075,6000-23999:0.0068,24000-50999:0.0065,51000-:0.0063",
+   "category": "Transistors/Thyristors",
+   "subcategory": "Bipolar (BJT)",
+   "is_basic": true,
+   "is_preferred": false
+  },
   "C2286": {
    "lcsc": 2286,
    "mfr": "KT-0603R",
@@ -84,18 +108,6 @@
    "category": "Optoelectronics",
    "subcategory": "LED Indication - Discrete",
    "is_basic": true,
-   "is_preferred": false
-  },
-  "C236672": {
-   "lcsc": 236672,
-   "mfr": "ME6211C12M5G-N",
-   "package": "SOT-23-5",
-   "description": "-40\u2103~+150\u2103 1 1.2V 280mV@(100mA)\u3001500mV@(200mA) 300mA 30uA 50uVrms 6V 70dB@(1kHz) Fixed Over Current Protection\u3001Enable Positive SOT-23-5 Voltage Regulators - Linear, Low Drop Out (LDO) Regulators ROHS",
-   "stock": null,
-   "price": "1-99:0.0545,100-299:0.0432,300-2999:0.0373,3000-5999:0.0329,6000-8999:0.0295,9000-:0.0279",
-   "category": "Power Management (PMIC)",
-   "subcategory": "Voltage Regulators - Linear, Low Drop Out (LDO) Regulators",
-   "is_basic": false,
    "is_preferred": false
   },
   "C23733": {
@@ -261,6 +273,18 @@
    "description": "-40\u2103~+150\u2103 1 120mV@(100mA) 3.3V 500mA 50uVrms 60uA 6V 70dB@(1kHz) Fixed Over Current Protection\u3001Enable\u3001Short Circuit Protection Positive SOT-23-5 Voltage Regulators - Linear, Low Drop Out (LDO) Regulators ROHS",
    "stock": null,
    "price": "1-99:0.051,100-299:0.0414,300-2999:0.0365,3000-5999:0.0324,6000-8999:0.031,9000-:0.03",
+   "category": "Power Management (PMIC)",
+   "subcategory": "Voltage Regulators - Linear, Low Drop Out (LDO) Regulators",
+   "is_basic": false,
+   "is_preferred": false
+  },
+  "C96343": {
+   "lcsc": 96343,
+   "mfr": "AP2127K-ADJTRG1",
+   "package": "SOT-23-5",
+   "description": "-40\u2103~+85\u2103 1 300mA 300mV@(300mA) 45dB@(10kHz)\u300168dB@(100Hz) 60uA 60uVrms 800mV~5.5V 9V Adjustable Over Current Protection\u3001Over Temperature Protection\u3001Enable Positive SOT-23-5 Voltage Regulators - Linear, Low Drop Out (LDO) Regulators ROHS",
+   "stock": null,
+   "price": "1-49:0.1299,50-149:0.1048,150-499:0.0921,500-2999:0.0827,3000-5999:0.0668,6000-:0.063",
    "category": "Power Management (PMIC)",
    "subcategory": "Voltage Regulators - Linear, Low Drop Out (LDO) Regulators",
    "is_basic": false,
