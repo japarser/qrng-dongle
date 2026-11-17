@@ -8,9 +8,22 @@
   project symbol library `qrng.kicad_sym` (CH32V307VCT6).
   Generators: `gen/design.py` (parts, nets, LCSC numbers: single source of
   truth), `gen/gen_sch.py`, `gen/gen_pcb.py`, `gen/gen_pro.py`, `gen/gen_fab.py`.
-- Board: 70 x 26 mm, 4 layers (F.Cu signal / In1 GND plane / In2 +3V3 plane /
-  B.Cu signal), 55 footprints (48 assembled, 7 test pads), single-sided
-  assembly, 0.15 mm track/space, 0.6/0.3 mm vias.
+- Board: 72 x 26 mm (was 70 x 26 before the cap mounting), 4 layers (F.Cu
+  signal / In1 GND plane / In2 +3V3 plane / B.Cu signal), 59 footprints (48
+  assembled, 7 test pads, 4 mounting holes), single-sided assembly, 0.15 mm
+  track/space, 0.6/0.3 mm vias.
+- Light-cap mounting (added 2026-11-16, Will's request): four NPTH 2.2 mm
+  holes H1-H4 (`MountingHole:MountingHole_2.2mm_M2`) at (52.5, 2.8),
+  (69.2, 2.8), (52.5, 23.2), (69.2, 23.2) mm from the top-left corner at the
+  USB end (y down), for M2 x 6 thread-forming screws from the back into
+  bosses of a 3D-printed cap. Cap wall footprint 51.0..71.8 x 4.9..21.1 mm,
+  cavity 53.5..70.3 x 6.4..19.6 mm, encloses the camera head and D1; the
+  flex passes under the 2.5 mm thick connector-side wall. Geometry lives in
+  `gen/cap.py`; interface description `mech/cap_interface.md`; UNTESTED cap
+  model `mech/cap.scad`. What moved: board +2 mm in x; D1 67.6 -> 69.0 (more
+  room for the camera head); U3/C3/C4 and U4/R3/C6/R15 into the strips
+  between the bosses; R13/C21/R14 to the left of J2; test pads on the back
+  from y = 24.2 to y = 19.0 (out from under the screw heads).
 - JLCPCB outputs in `fab/`: `qrng-dongle-gerbers.zip` (11 Gerber layers +
   PTH/NPTH drill + drill maps), `bom_jlcpcb.csv`, `cpl_jlcpcb.csv`,
   `schematic.pdf`, `assembly_top.pdf`.
@@ -27,13 +40,50 @@
   The one violation is a warning: `lib_footprint_mismatch` on J1, because the
   generator deletes the USB-C footprint's silkscreen lines that would hang
   over the board edge. Intentional.
+  (Final run after adding the cap mounting: ERC report 2026-11-17T05:30:45 UTC,
+  DRC report created 2026-11-17T05:31:28 UTC; result lines above are from
+  that run. `fab/` was exported from that same board file: its SHA-256 was
+  identical before and after `tools/fab.sh`.)
+- Cap interface, `tools/check_cap.py` -> `reports/cap_check.txt`: `RESULT: PASS`
+  (4 NPTH holes at the stated positions, excluded from BOM/position file; no
+  copper within 1.6 mm of a hole centre on any layer, measured nearest
+  track/via/pad: F.Cu 1.76 mm, In1/In2 3.32 mm, B.Cu 2.65 mm, and no zone
+  fill inside 1.6 mm (2.5 mm on B.Cu); no pads, vias or silkscreen on the
+  cap wall landing ring; only D1 inside the cavity). The check's geometry
+  code is mine and was not cross-checked by a second tool; the ring and
+  hole keep-outs are also KiCad rule areas, so DRC covers vias/pads/copper
+  there independently.
+- `fab/gerber/qrng-dongle-NPTH.drl`: tool T2 = 2.200 mm with exactly four
+  hits (X152.5Y-102.8, X152.5Y-123.2, X169.2Y-102.8, X169.2Y-123.2; sheet
+  coordinates = board + 100) plus the USB-C connector's two 0.65 mm pegs.
+  `bom_jlcpcb.csv`, `cpl_jlcpcb.csv` and `kicad_pos.csv` contain no H1-H4
+  (grep).
 - All 46 nets routed. GND and +3V3 reach their planes through 80 scripted
-  stubs / 72 vias; no signal tracks on the inner layers. USB D+/D- are
+  stubs / 73 vias; no signal tracks on the inner layers. USB D+/D- are
   hand-placed in `gen_pcb.py`; everything else is autorouted (Freerouting
   1.9.0) and then checked by KiCad's DRC against the project rules.
 - Schematic and board agree (parity check above); both come from `design.py`.
 
 ## Not verified / not done
+- Light cap: not designed in detail, not printed, not tested. The OV2640
+  module dimensions (21 x 12.5 x 5.85 mm) come from a search-result excerpt
+  of an Arducam listing (the page refused a direct fetch); the ~8 x 8 mm head
+  is from memory; the head position under the cap assumes an insertion
+  depth in J2 that was not checked. Margins were left (cavity 16.8 x 13.2 mm,
+  9 mm head allowed, D1 >= 0.8 mm beyond the worst-case head edge) but a
+  real module must be laid on the board outline before trusting them.
+- Light-tightness is NOT established: the flex leaves the cap through a slot
+  under the wall (mitigated by a 2.5 mm thick wall and a flat board there,
+  to be closed with black foam/tape), the wall seals only against solder
+  mask over a few tracks (gasket recommended), and FR-4 can pipe light in
+  from the nearby board edge. See `mech/cap_interface.md`. Needs the
+  LED-off dark test on hardware.
+- `mech/cap.scad` was never compiled or printed (no OpenSCAD here).
+- The full 5.0 mm boss at H1/H3 comes within 0.3-0.8 mm of J2; the model
+  clips it at x = 50.3. J2's latch cannot be operated with the cap on.
+- The router failed one net (LED_HI) on the first attempt at the new
+  placement (R15 left of J2); R15 was moved back to the right-hand strip and
+  the next run completed. Routing of the moved parts was not hand-reviewed.
 - Nothing is built. No firmware exists. All bit rates are estimates.
 - FPC connector orientation was checked against other boards' layout files,
   not against a physical module (`reports/j2_pads.txt` has the pad map).
@@ -53,7 +103,7 @@
 
 ## How to regenerate
     docker build -t qrng-kicad tools        # needs colima start
-    tools/kc tools/build.sh                 # sch -> ERC -> place -> route -> DRC
+    tools/kc tools/build.sh                 # sch -> ERC -> place -> route -> DRC -> cap check
     tools/kc tools/fab.sh                   # fab/ outputs
 Freerouting jar (not committed): tools/freerouting-1.9.0.jar from the
 freerouting GitHub releases. The router is not bit-for-bit deterministic:
@@ -62,7 +112,9 @@ re-check `reports/drc.rpt` after every rebuild.
 ## Next steps
 1. Buy 2-3 OV2640 21 mm modules; check pin 1 / contact side against
    `reports/j2_pads.txt` and the J2 footprint.
-2. Human review of the layout in KiCad; fix anything ugly; re-run DRC.
+2. Design/print the cap from `mech/cap_interface.md` once a module has been
+   measured; do the LED-off dark test.
+2a. Human review of the layout in KiCad; fix anything ugly; re-run DRC.
 3. Upload `fab/` to JLCPCB for a real quote; check placement rotations and
    part stock there.
 4. Before or instead of ordering: bring-up on a CH32V307 EVT board + OV2640
@@ -71,7 +123,8 @@ re-check `reports/drc.rpt` after every rebuild.
 
 ## Decisions for Will
 - HS (CH32V307, as drawn) or the cheaper FS RP2040 variant.
-- USB-C receptacle on a 70 x 26 mm board, or a USB-A plug stick.
+- USB-C receptacle on a 72 x 26 mm board, or a USB-A plug stick.
 - Extraction on the host (raw mode, tens of Mbit/s) or on the device (~10 Mbit/s).
-- Cap: 3D-printed or heat-shrink.
+- Cap: the board now has screw mounting for a 3D-printed cap (heat-shrink
+  still works and ignores the holes).
 - OV2640 (10-bit, ~$3) or GC0308 (8-bit, ~$1.5).

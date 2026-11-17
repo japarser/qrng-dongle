@@ -10,7 +10,7 @@ generated design that passes KiCad's rule checks (see `STATUS.md`).
 
 **OV2640 camera module (24-pin FPC, lens left on or unscrewed) + CH32V307VCT6
 (RISC-V MCU with a parallel camera port and a built-in USB 2.0 high-speed PHY)
-+ one white LED driven from a filtered PWM, on a 70 x 26 mm 4-layer board with
++ one white LED driven from a filtered PWM, on a 72 x 26 mm 4-layer board with
 a USB-C receptacle.**
 
 | | Recommended HS design | Cheaper FS variant (described, not drawn) |
@@ -341,7 +341,7 @@ returned one (CH32V307VCT6: 5710). `fab/bom_jlcpcb.csv` is the upload file.
 22 assembled BOM lines, 8 of them extended. Per-board totals
 (`bom/cost.py`): components $4.52 / $4.06 / $3.32 at 5 / 10 / 100 boards.
 Assumed on top **[unverified, from JLCPCB's published fee structure as I
-remember it]**: 4-layer 70 x 26 mm PCB $7 / $9 / $45 per lot; SMT set-up $8 +
+remember it]**: 4-layer 70 x 26 mm PCB (now 72 x 26; figure not revisited) $7 / $9 / $45 per lot; SMT set-up $8 +
 stencil $1.50 + $3 per extended part type (8 x $3) per order; $0.0017 per
 joint x 253 joints; camera module $3 / $3 / $2. That gives the
 $16.05 / $11.74 / $6.53 in section 1. At qty 5 the one-off fees are 40% of
@@ -402,18 +402,30 @@ type costs $3 per order); 2-layer board (section 9).
   or the RP2040, and would save a few dollars per small order.
 - **Illumination and light-tightness**: the module lies lens-up on the right
   third of the board; the white LED sits on the board just beyond the camera
-  head. Both go under one cap that is white inside and opaque outside (a
-  3D-printed box glued down, or simply black heat-shrink over the whole board
-  with white tape on the inside over that area): the sensor sees LED light
-  scattered off the cap. The status LED is outside the cap and is turned off
-  in normal operation. Sensor-facing-LED geometries (LED under a face-down
-  module, LED through a slot from the back) are more compact but need a
+  head. Both go under one cap that is white inside and opaque outside: the
+  sensor sees LED light scattered off the cap. The status LED is outside the
+  cap and is turned off in normal operation. Since 2026-11-16 the board has
+  screw mounting for a 3D-printed cap: four non-plated 2.2 mm holes (M2 x 6
+  thread-forming screws from the back into cap bosses) on a 16.7 x 20.4 mm
+  pattern around the camera head and LED, and a component-, via- and
+  silkscreen-free landing ring on the top side for the cap wall (outer
+  20.8 x 16.2 mm, cavity 16.8 x 13.2 mm, at least 7.5 mm, better 9 mm, clear
+  height inside). The camera flex leaves the cap through a low slot under a
+  2.5 mm thick wall next to the connector. Holes, ring, heights and the
+  light-leak paths (flex slot, wall-to-mask seam, light piped through the
+  FR-4 from the board edge) are described in `mech/cap_interface.md`;
+  `mech/cap.scad` is an untested starting model. The module dimensions
+  behind these numbers are second-hand and the light-tightness is
+  **[unverified]**. Black heat-shrink over the whole board with white tape
+  inside remains the zero-effort alternative. Sensor-facing-LED geometries
+  (LED under a face-down module, LED through a slot from the back) are more compact but need a
   different connector type and pin order; not worth it at this size.
-- **Form factor**: USB-C receptacle on a 70 x 26 mm board, used with a short
+- **Form factor**: USB-C receptacle on a 72 x 26 mm board, used with a short
   cable or a C-to-A adapter. A plug-in USB-A stick needs a board-mount A plug
   (KiCad has footprints such as `USB_A_CNCTech_1001-011-01101`), whose LCSC
   equivalent and land pattern I did not verify; the receptacle footprint used
-  here is the exact part KiCad's footprint was drawn for. The board is long
+  here is the exact part KiCad's footprint was drawn for. The board grew to
+  72 x 26 mm (from 70) to fit the cap wall beyond the LED. The board is long
   because the 21 mm camera flex lies flat; a module with a shorter flex would
   shorten it.
 
