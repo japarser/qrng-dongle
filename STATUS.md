@@ -1,4 +1,9 @@
-# Status, 2026-11-16
+# Status, 2026-11-17
+
+Not ready to order without the checks listed under "Before ordering": the
+board is rule-clean and an independent review found no blockers, but the CPL
+rotations are unconfirmed, no camera module has been measured, and nothing
+has been built.
 
 ## Done
 - Investigation and recommendation: `REPORT.md`.
@@ -7,29 +12,35 @@
   `qrng-dongle.kicad_sch`, `qrng-dongle.kicad_pcb`, `qrng-dongle.kicad_pro`,
   project symbol library `qrng.kicad_sym` (CH32V307VCT6).
   Generators: `gen/design.py` (parts, nets, LCSC numbers: single source of
-  truth), `gen/gen_sch.py`, `gen/gen_pcb.py`, `gen/gen_pro.py`, `gen/gen_fab.py`.
-- Board: 72 x 26 mm (was 70 x 26 before the cap mounting), 4 layers (F.Cu
-  signal / In1 GND plane / In2 +3V3 plane / B.Cu signal), 59 footprints (48
-  assembled, 7 test pads, 4 mounting holes), single-sided assembly, 0.15 mm
-  track/space, 0.6/0.3 mm vias.
-- Light-cap mounting (added 2026-11-16, Will's request): four NPTH 2.2 mm
-  holes H1-H4 (`MountingHole:MountingHole_2.2mm_M2`) at (52.5, 2.8),
-  (69.2, 2.8), (52.5, 23.2), (69.2, 23.2) mm from the top-left corner at the
-  USB end (y down), for M2 x 6 thread-forming screws from the back into
-  bosses of a 3D-printed cap. Cap wall footprint 51.0..71.8 x 4.9..21.1 mm,
-  cavity 53.5..70.3 x 6.4..19.6 mm, encloses the camera head and D1; the
-  flex passes under the 2.5 mm thick connector-side wall. Geometry lives in
-  `gen/cap.py`; interface description `mech/cap_interface.md`; UNTESTED cap
-  model `mech/cap.scad`. What moved: board +2 mm in x; D1 67.6 -> 69.0 (more
-  room for the camera head); U3/C3/C4 and U4/R3/C6/R15 into the strips
-  between the bosses; R13/C21/R14 to the left of J2; test pads on the back
-  from y = 24.2 to y = 19.0 (out from under the screw heads).
+  truth), `gen/gen_sch.py`, `gen/gen_pcb.py`, `gen/gen_pro.py`,
+  `gen/gen_fab.py`, `gen/cap.py` (light-cap geometry).
+- Board: 72 x 26 mm, 4 layers (F.Cu signal / In1 GND plane / In2 +3V3 plane
+  plus a VBUS trunk along three edges / B.Cu signal), 64 footprints (53
+  assembled, 7 test pads, 4 mounting holes), 48 nets, single-sided assembly,
+  0.15 mm track/space, 0.6/0.3 mm vias.
+- Light-cap mounting (2026-11-16, Will's request): four NPTH 2.2 mm holes
+  H1-H4 (`MountingHole:MountingHole_2.2mm_M2`) at (52.5, 2.8), (69.2, 2.8),
+  (52.5, 23.2), (69.2, 23.2) mm from the top-left corner at the USB end
+  (y down), for M2 x 6 thread-forming screws from the back into bosses of a
+  3D-printed cap. Cap wall footprint 51.0..71.8 x 4.9..21.1 mm, cavity
+  53.5..70.3 x 6.4..19.6 mm, encloses the camera head and D1; the flex
+  passes under the 2.5 mm thick connector-side wall. Interface description
+  `mech/cap_interface.md`; UNTESTED cap model `mech/cap.scad`.
+- Independent review (`REVIEW.md`, 2026-11-16: 0 blockers, 2 major, 6 minor,
+  8 notes) worked through on 2026-11-17: see "Review findings and
+  resolution" below.
 - JLCPCB outputs in `fab/`: `qrng-dongle-gerbers.zip` (11 Gerber layers +
-  PTH/NPTH drill + drill maps), `bom_jlcpcb.csv`, `cpl_jlcpcb.csv`,
+  PTH/NPTH drill + drill maps), `bom_jlcpcb.csv`, `cpl_jlcpcb.csv` (with
+  rotation corrections), `cpl_rotations.txt` (what was corrected and why),
   `schematic.pdf`, `assembly_top.pdf`.
-- BOM prices and cost estimate: `bom/jlc_parts.json`, `bom/cost_estimate.txt`.
+- BOM prices and cost estimate: `bom/jlc_parts.json`, `bom/cost_estimate.txt`
+  (refreshed 2026-11-17: $16.18 / $11.87 / $6.64 per board at 5 / 10 / 100,
+  PCB and assembly fees assumed, not quoted).
 
 ## Verified (KiCad 9.0.2 kicad-cli, in the Debian container `tools/Dockerfile`)
+Final run: ERC report 2026-11-17T06:10:11 UTC, DRC report created
+2026-11-17T06:15:42 UTC. `fab/` was exported from that same board file (its
+SHA-256 was identical before and after `tools/fab.sh`).
 - `kicad-cli sch erc --severity-all` -> `reports/erc.rpt`:
   `** ERC messages: 0  Errors 0  Warnings 0`
 - `kicad-cli pcb drc --severity-all --schematic-parity` -> `reports/drc.rpt`:
@@ -39,32 +50,107 @@
   `** Found 0 Footprint errors **`
   The one violation is a warning: `lib_footprint_mismatch` on J1, because the
   generator deletes the USB-C footprint's silkscreen lines that would hang
-  over the board edge. Intentional.
-  (Final run after adding the cap mounting: ERC report 2026-11-17T05:30:45 UTC,
-  DRC report created 2026-11-17T05:31:28 UTC; result lines above are from
-  that run. `fab/` was exported from that same board file: its SHA-256 was
-  identical before and after `tools/fab.sh`.)
+  over the board edge. Intentional. No other warnings (none for the larger
+  silkscreen text either).
+- USB pair, `tools/check_usb.py` -> `reports/usb_check.txt`: `RESULT: PASS`.
+  Measured from the board file:
+  `/USB_DP: total copper 16.87 mm (B.Cu 1.92, F.Cu 14.95); through path 12.86 mm; stub to the second connector pad 4.02 mm`
+  `/USB_DM: total copper 17.20 mm (B.Cu 1.42, F.Cu 15.78); through path 12.98 mm; stub to the second connector pad 4.22 mm`
+  (before the fix: D+ 15.6 mm, D- 39.3 mm). Every item on both nets is a
+  locked hand-placed track or via (D+ 16 segments + 2 vias, D- 12 + 2), all
+  0.2 mm, no dangling ends, every pad reached; all top-layer samples (every
+  0.1 mm) are over In1 GND copper except within 0.8 mm of the pair's own four
+  vias; no top-layer track of any net under the USB-C shell. "Through path"
+  = connector pad B6/B7 through U5 to the MCU pad; the "stub" is the link to
+  the second connector pad of the same signal (A6/A7), which a USB-C
+  receptacle on a 2.0 device always has. The check is my own script and was
+  not cross-checked by a second tool.
 - Cap interface, `tools/check_cap.py` -> `reports/cap_check.txt`: `RESULT: PASS`
-  (4 NPTH holes at the stated positions, excluded from BOM/position file; no
-  copper within 1.6 mm of a hole centre on any layer, measured nearest
-  track/via/pad: F.Cu 1.76 mm, In1/In2 3.32 mm, B.Cu 2.65 mm, and no zone
-  fill inside 1.6 mm (2.5 mm on B.Cu); no pads, vias or silkscreen on the
-  cap wall landing ring; only D1 inside the cavity). The check's geometry
-  code is mine and was not cross-checked by a second tool; the ring and
-  hole keep-outs are also KiCad rule areas, so DRC covers vias/pads/copper
-  there independently.
+  (4 NPTH holes at the stated positions, excluded from BOM/position file;
+  nearest track/via/pad copper to a hole centre: F.Cu 1.80 mm, In1 2.93 mm,
+  In2 1.90 mm, B.Cu 2.72 mm (required 1.6; 2.5 on B.Cu), no zone fill
+  inside those radii; no pads, vias or silkscreen on the cap wall landing
+  ring; only D1 inside the cavity; 2 tented vias in the cavity floor, one of
+  them the VBUS feed of D1). Also my own script; the ring and hole keep-outs
+  are KiCad rule areas as well, so DRC covers them independently.
 - `fab/gerber/qrng-dongle-NPTH.drl`: tool T2 = 2.200 mm with exactly four
   hits (X152.5Y-102.8, X152.5Y-123.2, X169.2Y-102.8, X169.2Y-123.2; sheet
   coordinates = board + 100) plus the USB-C connector's two 0.65 mm pegs.
-  `bom_jlcpcb.csv`, `cpl_jlcpcb.csv` and `kicad_pos.csv` contain no H1-H4
-  (grep).
-- All 46 nets routed. GND and +3V3 reach their planes through 80 scripted
-  stubs / 73 vias; no signal tracks on the inner layers. USB D+/D- are
-  hand-placed in `gen_pcb.py`; everything else is autorouted (Freerouting
-  1.9.0) and then checked by KiCad's DRC against the project rules.
+  `bom_jlcpcb.csv` (24 lines), `cpl_jlcpcb.csv` (53 placements) and
+  `kicad_pos.csv` contain no H1-H4 and no test pads (grep).
+- All 48 nets routed. GND and +3V3 reach their planes through 79 scripted
+  stubs / 72 vias. Hand-placed and locked in `gen_pcb.py`: the whole USB
+  pair, the VBUS stub and via under U5, and the VBUS trunk (9 segments on
+  In2 along the top, right and bottom edges, 4 tap vias, 5 short top-layer
+  stubs to C3/U3, C22/U4 and D1). Everything else is autorouted (Freerouting
+  1.9.0; it added nothing on the inner layers) and then checked by KiCad's
+  DRC against the project rules. The +3V3 plane is still one piece
+  (1611 mm2, was 1707 mm2 before the trunk took its edges).
 - Schematic and board agree (parity check above); both come from `design.py`.
+- Datasheets read for this revision: OV2640 v1.6 and v2.2 (core voltage and
+  supply currents), Diodes AP2127 DS36478 rev 7-2 (pinout, VREF, VIN, EN,
+  thermal). LCSC numbers of the three new parts looked up in the parts
+  mirror: C96343 AP2127K-ADJTRG1 (extended), C20526 MMBT3904 (basic),
+  C15195 10 nF 0402 (basic).
+
+## Review findings and resolution
+IDs as in `REVIEW.md`. "Fixed" means changed in the generators and present
+in the regenerated board and `fab/`; nothing here has been tested on
+hardware.
+
+| ID | Finding | Status | What was done / why not |
+|---|---|---|---|
+| M1 | USB D- had a 23 mm autorouted side branch | fixed | `usb_routes()` now places the complete pair, including the links under U5 (pad 4 to 3, pad 6 to 1) and U5's VBUS via, all locked. D+ swings 0.3 mm wider than D- on both sides of U5 to make up D-'s longer way to the MCU. Measured: D+ 16.87 mm, D- 17.20 mm total (0.33 mm apart); through paths 12.86 / 12.98 mm (0.12 mm apart). `tools/check_usb.py` runs in `build.sh` and fails on any unlocked item on either net. Not fixed, by geometry: the pair is not tightly coupled (0.5 mm apart at both ends, up to 2.6 mm apart around the SOT-23-6), and each signal keeps its 4 mm link to the second USB-C pad. |
+| M2 | CPL rotations were raw KiCad angles | fixed in the file, NOT confirmed | `gen_fab.py` adds per-footprint corrections (table below, sources and reasoning in the script and in `fab/cpl_rotations.txt`). JLCPCB's placement preview is the final arbiter: every row below has to be looked at there before paying. |
+| m1 | U2 carried the whole load | fixed | U3 and U4 are fed from VBUS. Calculated dissipation at 5.0 V (5.25 V): U2 0.10-0.17 W (0.20 W) at 60-100 mA; U3 0.07-0.09 W (0.10 W); U4 0.11-0.15 W (0.16 W; 0.24 W only at the sensor's 60 mA JPEG-mode maximum). Before: U2 0.19-0.32 W. The PHY current inside the U2 figure is still a guess. Enables: 3.3 V logic into parts running from 5 V is within both datasheets (thresholds 1.0 V / 1.5 V, EN may be below VIN). Order at plug-in: VBUS, then +3V3 = DOVDD, then AVDD and DVDD together (their enable is pulled up to +3V3, so they cannot lead it). |
+| m2 | DVDD 1.2 V, datasheet minimum 1.24 V | fixed, with a caveat | Confirmed in OV2640 datasheet v2.2 (1.24 / 1.3 / 1.36 V). The file the report cited (Waveshare mirror) is in fact v1.6 and says 1.2 V +/-5 %: the old text quoted that file correctly but labelled it v2.2; label and text are corrected. No fixed 1.3 V SOT-23-5 LDO found at JLCPCB, so U4 = AP2127K-ADJTRG1 (C96343, same pin positions, pin 4 = ADJ) with R17/R18 = 3.3 k/5.1 k: 1.318 V nominal, 1.281-1.354 V worst case. Caveat: that is 18 mV above the 1.3 V typical and 6 mV inside the maximum at the worst corner; an exact 1.300 V needs a 7.5 k resistor (not a JLCPCB basic part) with a 12 k, a two-line change in `design.py` if preferred. |
+| m3 | CC1 and D- tracks under the USB-C shell | fixed | Rule area `J1_SHELL` (no top-layer tracks or vias, x < 6.25, y 8..18; GND pour allowed). `check_usb.py` confirms no top-layer track of any net there. |
+| m4 | Silkscreen text below JLCPCB minimum | fixed | All silkscreen text is 1.0 mm high / 0.15 mm stroke: designators U1, U2, U5, D1, D2, J2, "BOOT", "CAMERA + LED", "UNDER CAP" (shortened to fit inside the cap ring), the seven test-pad labels and "WCH-LINK / UART2" on the back. Designators that never were on silk stay on the Fab layer (R, C, TP, H, J1, Y1, SW1, U3, U4, Q1). Not changed: the library footprints' own silkscreen outlines and pin-1 marks are 0.12 mm lines (KiCad library default; widening them would flag every footprint as modified). |
+| m5 | No input capacitor at U4 | fixed | C22 (1 uF, VBUS) 1.5 mm from U4 pin 1; U3 has C3 (1 uF, VBUS) 3.0 mm from its pin 1, both on short locked tracks to their trunk tap. |
+| m6 | White LED had little control range from 3.3 V | fixed by a circuit change, LED stays white | White kept because red would light only one Bayer phase at full strength. The LED now hangs from VBUS and is driven by an NPN current sink (Q1 MMBT3904, R14 10 k): I = (3.3 V x duty - Vbe) / 10 k, independent of Vf. Calculated: starts at 15-18 % duty, 81 nA per 12-bit step, about 110 uA at 51 % duty at the worst-case headroom (VBUS 4.4 V, Vf 3.1 V): roughly 1-110 uA usable, a hundredfold range around 10 uA. LED_HI driven low adds R15 (1 k) for x11: to about 1.2 mA. R14/R15 changed from 1 k/3.3 k to 10 k/1 k. Not measured; the current actually needed is still an estimate. |
+| n1 | DVP_D5 on PB3 depends on the chip lot | not fixed | No generator change can fix it; check the lot code on delivery. |
+| n2 | Crystal ESR / 20 pF load caps | not changed | Reviewer judged it harmless; 15-18 pF would be exact. |
+| n3 | USB download via BOOT works | text fixed | REPORT section 9 and schematic note 4 now say so, citing the WCH EVT manual V1.9 section 5 from the review (I did not open the manual myself). |
+| n4 | No stackup in the board file | not changed | Choose JLCPCB's standard 1.6 mm 4-layer stackup when ordering. |
+| n5 | DOVDD stays up with the core off | documented | Firmware note in REPORT section 9 and schematic note 7. |
+| n6 | `reports/board_f.png` stale | regenerated | Renders are git-ignored, local only. |
+| n7 | Debug pads need pogo pins or wires | not changed | By design. |
+| n8 | 8 extended parts | unchanged | Still 8 (U4 changed type but stays extended). |
+
+### CPL rotation table (M2)
+`fab/cpl_jlcpcb.csv` rotation = KiCad rotation + offset, modulo 360. Sources:
+[B] bennymeg/Fabrication-Toolkit `transformations.csv`, [M]
+matthewlai/JLCKicadTools `cpl_rotations_db.csv` (both fetched 2026-11-16).
+They agree on LQFP (+270) and disagree on SOT-23 ([B] +180, [M] -90). I
+used +180: JLCPCB's library draws parts as they lie in the tape seen with
+the sprocket holes on the left; that view gives the +270 both tables use
+for SOIC/QFP, and applied to SOT-23-family parts (which lie a quarter turn
+differently in the tape) it gives +180, not -90. That is an argument from a
+convention, not a measurement.
+
+| Ref | Package | KiCad | Offset | CPL | Confidence | Confirm in JLCPCB preview |
+|---|---|---|---|---|---|---|
+| U1 | LQFP-100 | 90 | +270 | 0 | high (both tables) | yes |
+| U2 | SOT-23-5 | 0 | +180 | 180 | medium (tables disagree) | yes |
+| U3 | SOT-23-5 | 0 | +180 | 180 | medium | yes |
+| U4 | SOT-23-5 | 0 | +180 | 180 | medium | yes |
+| U5 | SOT-23-6 | 180 | +180 | 0 | medium | yes |
+| Q1 | SOT-23 | 0 | +180 | 180 | medium; a 3-pin part can only fit one way round, a 90 error would show | yes |
+| J1 | HRO TYPE-C-31-M-12 | 270 | +180 | 90 | medium (one table, exact footprint) | yes |
+| J2 | Jushuo AFC07 FPC 24P | 90 | 0 | 90 | low (no table entry) | yes |
+| D1 | LED 0603 (white) | 90 | 0 | 90 | medium (no table entry; KiCad pad 1 = cathode) | yes: polarity |
+| D2 | LED 0603 (red) | 0 | 0 | 0 | medium | yes: polarity |
+| Y1 | 3225 4-pad crystal | 0 | 0 | 0 | electrically safe under 180; a 90 error would show | yes (quick) |
+| SW1 | TS-1187A | 0 | 0 | 0 | electrically safe under 180; a 90 error would show | yes (quick) |
+
+All other placements are unpolarised 0402/0603 resistors and capacitors.
+The preview is the final arbiter for every row; if it shows a part turned,
+change the offset in `gen/gen_fab.py` (`ROTATION_OFFSETS`) and re-run
+`tools/fab.sh`.
 
 ## Not verified / not done
+- CPL rotations: corrected from public tables and reasoning, never seen in
+  JLCPCB's preview (table above).
 - Light cap: not designed in detail, not printed, not tested. The OV2640
   module dimensions (21 x 12.5 x 5.85 mm) come from a search-result excerpt
   of an Arducam listing (the page refused a direct fetch); the ~8 x 8 mm head
@@ -79,52 +165,72 @@
   from the nearby board edge. See `mech/cap_interface.md`. Needs the
   LED-off dark test on hardware.
 - `mech/cap.scad` was never compiled or printed (no OpenSCAD here).
-- The full 5.0 mm boss at H1/H3 comes within 0.3-0.8 mm of J2; the model
-  clips it at x = 50.3. J2's latch cannot be operated with the cap on.
-- The router failed one net (LED_HI) on the first attempt at the new
-  placement (R15 left of J2); R15 was moved back to the right-hand strip and
-  the next run completed. Routing of the moved parts was not hand-reviewed.
+- The full 5.0 mm boss at H1/H3 comes within 0.3-0.8 mm of J2 and within
+  about 0.4 mm of C22's pad; the model clips it at x = 50.3 on the J2 side
+  only. J2's latch cannot be operated with the cap on.
+- LED drive, regulator dissipation and the 1.32 V rail are calculated from
+  datasheet values, not measured. The LED current the sensor actually needs
+  is an estimate. The MMBT3904's gain at microamp currents was not checked
+  in a datasheet (it only costs base current, which the servo absorbs).
+- ME6211 figures (6 V input, 1.0 V enable threshold, 0.3 W) are taken from
+  the review's reading of the datasheet and the parts-database description,
+  not re-read by me. The CH32V307 HS PHY supply current is unspecified.
+- The VBUS trunk shares the +3V3 plane layer along three board edges: fine
+  for DRC, not reviewed by a person. USB VBUS now also runs past the camera
+  end of the board (inner layer, under the cap's right wall).
+- The autorouter needed three attempts for this revision (first: CC1 shut in
+  by the D- escape once the shell keep-out existed, and VBUS could not reach
+  the far regulators; both solved in the generator, see above). The final
+  run took about 5.5 minutes, nearly all of it in Freerouting's optimiser
+  (earlier revisions: seconds). I ran one clean build of the final
+  generator state; routing of the autorouted nets was not hand-reviewed.
 - Nothing is built. No firmware exists. All bit rates are estimates.
-- FPC connector orientation was checked against other boards' layout files,
+- FPC connector orientation was checked against other boards' layout files
+  (and independently by the reviewer against vendor drawings and photos),
   not against a physical module (`reports/j2_pads.txt` has the pad map).
-- CPL rotations are KiCad's; no JLCPCB per-package rotation offsets applied.
-  Check every polarised part (U1-U5, D1, D2, J1, J2, Y1) in JLCPCB's
-  placement preview.
 - The Gerbers were not opened in a viewer or uploaded to JLCPCB; no real
   quote. PCB/assembly fees and the camera-module price are assumptions.
-- JLCPCB stock: the parts mirror returned no stock figure for most parts.
-- USB pair is not impedance-controlled (0.2 mm tracks, ~13 mm).
+- JLCPCB stock: the parts mirror returned no stock figure for most parts
+  (AP2127K-ADJTRG1: 16 598 in its search listing on 2026-11-16).
+- USB pair is not impedance-controlled and not tightly coupled (0.2 mm
+  tracks, 13 mm through path).
 - Autorouted layout: electrically rule-clean, not hand-optimised (decoupling
   via placement, AVDD routing, PCLK/XCLK paths deserve a human look).
-- Crystal pad assignment, CH32V307 NRST internal pull-up, ROM bootloader USB
-  port, DVP_D5 remap on the actual lot: from memory/datasheet notes only.
+- DVP_D5 remap depends on the chip lot (review n1). Whether the underside of
+  the AFC07 housing is closed plastic over the tracks beneath it (review,
+  "could not verify") is still open.
 - The schematic is drawn in label-per-pin style (no wires): correct and
   ERC-clean, but not pretty.
 
 ## How to regenerate
     docker build -t qrng-kicad tools        # needs colima start
-    tools/kc tools/build.sh                 # sch -> ERC -> place -> route -> DRC -> cap check
+    tools/kc tools/build.sh                 # sch -> ERC -> place -> route -> DRC -> cap check -> USB check
     tools/kc tools/fab.sh                   # fab/ outputs
+    .venv/bin/python tools/jlc_lookup.py && .venv/bin/python bom/cost.py > bom/cost_estimate.txt   # on the host
 Freerouting jar (not committed): tools/freerouting-1.9.0.jar from the
 freerouting GitHub releases. The router is not bit-for-bit deterministic:
-re-check `reports/drc.rpt` after every rebuild.
+re-check `reports/drc.rpt`, `reports/cap_check.txt` and
+`reports/usb_check.txt` after every rebuild, and allow several minutes.
 
-## Next steps
-1. Buy 2-3 OV2640 21 mm modules; check pin 1 / contact side against
-   `reports/j2_pads.txt` and the J2 footprint.
-2. Design/print the cap from `mech/cap_interface.md` once a module has been
+## Before ordering
+1. Buy 2-3 OV2640 21 mm modules; check the "1"/"24" marks and contact side
+   against `reports/j2_pads.txt` and the J2 footprint; lay one on a 1:1 print
+   of the board to check the head position against D1 and the cap cavity.
+2. Upload `fab/` to JLCPCB; in the placement preview confirm every row of
+   the CPL rotation table above; check part stock and get the real quote.
+3. Human review of the layout in KiCad; fix anything ugly; re-run the build.
+4. Design/print the cap from `mech/cap_interface.md` once a module has been
    measured; do the LED-off dark test.
-2a. Human review of the layout in KiCad; fix anything ugly; re-run DRC.
-3. Upload `fab/` to JLCPCB for a real quote; check placement rotations and
-   part stock there.
-4. Before or instead of ordering: bring-up on a CH32V307 EVT board + OV2640
-   module (same pins) to measure DVP capture, USBHS throughput and the
-   photon-transfer curve.
+5. Better still, before ordering: bring-up on a CH32V307 EVT board + OV2640
+   module (same pins) to measure DVP capture, USBHS throughput, the
+   photon-transfer curve and the LED current actually needed.
 
 ## Decisions for Will
 - HS (CH32V307, as drawn) or the cheaper FS RP2040 variant.
 - USB-C receptacle on a 72 x 26 mm board, or a USB-A plug stick.
 - Extraction on the host (raw mode, tens of Mbit/s) or on the device (~10 Mbit/s).
-- Cap: the board now has screw mounting for a 3D-printed cap (heat-shrink
-  still works and ignores the holes).
+- Cap: the board has screw mounting for a 3D-printed cap (heat-shrink still
+  works and ignores the holes).
 - OV2640 (10-bit, ~$3) or GC0308 (8-bit, ~$1.5).
+- DVDD at 1.32 V from two basic resistors (as built) or exactly 1.30 V with
+  one extended resistor (+$3 per order).

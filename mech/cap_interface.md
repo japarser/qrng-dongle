@@ -1,4 +1,4 @@
-# Light cap: board interface (rev A board with cap mounting, 2026-11-16)
+# Light cap: board interface (rev A board with cap mounting, 2026-11-16; part positions updated 2026-11-17)
 
 For whoever designs the 3D-printed cap. Numbers come from `gen/cap.py` (the
 generator's single source for this geometry) and are checked on the routed
@@ -53,8 +53,10 @@ generator and checked):
   to 5.0 mm diameter (r = 2.5 mm) is assumed. Nearest neighbours on top:
   J2 body/latch ends at x = 49.2 (footprint extent 49.7), so a full 5.0 mm
   boss on H1/H3 comes within about 0.3-0.8 mm of the connector: flatten the
-  boss on that side (x < 50.3) if needed. Regulator parts start at x = 55.7
-  and end at x = 65.0 between the bosses, in the strips y < 4.3 and y > 21.6.
+  boss on that side (x < 50.3) if needed. Regulator parts lie between the
+  bosses (courtyards x = 55.2..65.7), in the strips y < 4.3 and y > 21.6;
+  the nearest pad is C22's at x = 55.35, y = 22.55, about 0.4 mm from a full
+  5.0 mm boss on H3: shave that boss there or make it 4.4 mm if needed.
 
 ## Cap wall landing ring (top side)
 The wall is a rectangle with a rectangular cavity:
@@ -79,8 +81,8 @@ The wall is a rectangle with a rectangular cavity:
   autorouter run). The surface is therefore flat to within the copper/mask
   step (roughly 0.03-0.05 mm), not optically flat: see "Light-tightness".
 - Inside the cavity the only component is the LED D1; there are two tented
-  GND vias in the cavity floor and silkscreen text under where the module
-  lies.
+  vias in the cavity floor (one is the LED's VBUS feed at (68.0, 12.2), next
+  to D1) and silkscreen text under where the module lies.
 
 ## What is inside the cap
 - Camera module: 24-pin OV2640 module with 21 mm flex, lying lens-up, flex
