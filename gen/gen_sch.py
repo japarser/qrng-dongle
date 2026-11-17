@@ -98,10 +98,12 @@ GROUPS = [
     ('Status LED, debug pads (WCH-LinkE SWDIO/SWCLK, UART2), ERC power flags',
      25.4, 317.5, ['R16', 'D2', 'TP1', 'TP2', 'TP3', 'TP4', 'TP5', 'TP6', 'TP7']),
     ('MCU: CH32V307VCT6 (USB 2.0 HS PHY + DVP)', 330.2, 38.1, ['U1']),
+    ('Mechanical: 4 x NPTH 2.2 mm for the light cap (M2 thread-forming screws), see mech/cap_interface.md',
+     330.2, 317.5, ['H1', 'H2', 'H3', 'H4']),
     ('OV2640 24-pin FPC camera module (bottom-contact connector, pad n = module pin 25-n)',
      431.8, 38.1, ['J2', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11', 'C5', 'C7', 'C8']),
 ]
-WIDTH = {'Device:R': 12.7, 'Device:C': 12.7, 'Connector:TestPoint': 12.7}
+WIDTH = {'Device:R': 12.7, 'Device:C': 12.7, 'Connector:TestPoint': 12.7, 'Mechanical:MountingHole': 20.32}
 
 
 def grid(v):

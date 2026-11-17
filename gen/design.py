@@ -224,6 +224,11 @@ part('D2', 'Device:LED', 'RED', FP_LED, {1: 'GND', 2: 'STAT_A'}, 'KT-0603R', 'C2
 for i, net in enumerate(['+3V3', 'GND', 'SWDIO', 'SWCLK', 'NRST', 'DBG_TX', 'DBG_RX'], 1):
     part('TP%d' % i, 'Connector:TestPoint', net, FP_TP, {1: net}, bom=False)
 
+# ---- light-cap mounting holes (NPTH, M2 thread-forming screws from the back) ----
+# positions and keep-outs: gen/cap.py
+for i in range(1, 5):
+    part('H%d' % i, 'Mechanical:MountingHole', 'CAP M2 NPTH', 'MountingHole:MountingHole_2.2mm_M2', {}, bom=False)
+
 # power flags for ERC (schematic only)
 FLAGS = ['VBUS', 'GND']
 

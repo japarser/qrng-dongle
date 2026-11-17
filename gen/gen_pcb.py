@@ -12,6 +12,7 @@ import os, sys, uuid
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pcbnew
 import design as D
+import cap as CAP
 from gen_sch import uid, ROOT
 import libsym
 
@@ -23,7 +24,7 @@ SES = os.path.join(OUT, 'routing', 'qrng.ses')
 FPDIR = '/usr/share/kicad/footprints'
 
 OX, OY = 100.0, 100.0          # board origin on the sheet
-BW, BH = 70.0, 26.0            # board size, mm
+BW, BH = CAP.BW, CAP.BH        # board size, mm (72 x 26 since the cap mounting holes)
 MM = pcbnew.FromMM
 
 # ref: (x, y, rotation_deg, side)   local board coordinates, mm
@@ -65,20 +66,25 @@ PLACE = {
     'C5': (41.9, 4.4, 0, 'F'),        # AVDD at connector
     'C7': (41.9, 21.2, 0, 'F'),       # DVDD at connector
     'C8': (41.9, 22.6, 0, 'F'),       # DOVDD at connector
-    'U3': (52.0, 2.5, 0, 'F'),
-    'C3': (48.2, 2.0, 0, 'F'),
-    'C4': (55.6, 1.6, 0, 'F'),
-    'U4': (52.0, 23.5, 0, 'F'),
-    'R3': (48.2, 24.0, 0, 'F'),
-    'C6': (55.6, 22.6, 0, 'F'),
-    'R13': (60.0, 1.6, 0, 'F'),
-    'C21': (62.2, 1.6, 0, 'F'),
-    'R14': (64.4, 1.6, 0, 'F'),
-    'R15': (64.4, 24.4, 0, 'F'),
-    'D1': (67.6, 13.0, 90, 'F'),      # illumination LED next to the camera head
+    # sensor LDOs: in the strips beside the cap, between the cap screw bosses
+    'U3': (60.4, 2.5, 0, 'F'),
+    'C3': (56.6, 2.0, 0, 'F'),
+    'C4': (64.0, 1.6, 0, 'F'),
+    'U4': (60.4, 23.5, 0, 'F'),
+    'R3': (56.6, 24.0, 0, 'F'),
+    'C6': (64.0, 22.6, 0, 'F'),
+    'R15': (64.0, 24.4, 0, 'F'),     # LED_HI resistor stays on this side (routes to the MCU along the back)
+    # LED filter stage 2 and the 1k current resistor: outside the cap, left of J2
+    'R13': (40.4, 24.6, 0, 'F'),
+    'C21': (42.6, 24.6, 0, 'F'),
+    'R14': (44.8, 24.6, 0, 'F'),
+    'D1': (69.0, 13.0, 90, 'F'),      # illumination LED beyond the camera head, inside the cap
 }
-for i in range(7):                     # test pads on the back
-    PLACE['TP%d' % (i + 1)] = (50.0 + 2.6 * i, 24.2, 0, 'B')
+TP_Y = 19.0                            # test pads on the back, clear of the cap screw heads
+for i in range(7):
+    PLACE['TP%d' % (i + 1)] = (50.0 + 2.6 * i, TP_Y, 0, 'B')
+for _ref, (_x, _y) in CAP.HOLES.items():   # cap mounting holes (NPTH)
+    PLACE[_ref] = (_x, _y, 0, 'F')
 
 
 def P(x, y):
@@ -104,6 +110,60 @@ def rect_zone(board, net, layer, name, prio, inset=0.0, thermal=True):
     z.SetIsFilled(False)
     board.Add(z)
     return z
+
+
+def rule_area(board, name, layers, pts, tracks=False, vias=False, pads=False, pour=False):
+    z = pcbnew.ZONE(board)
+    z.SetIsRuleArea(True)
+    ls = pcbnew.LSET()
+    for l in layers:
+        ls.AddLayer(l)
+    z.SetLayerSet(ls)
+    z.SetZoneName(name)
+    z.SetDoNotAllowTracks(tracks)
+    z.SetDoNotAllowVias(vias)
+    z.SetDoNotAllowPads(pads)
+    z.SetDoNotAllowFootprints(False)
+    z.SetDoNotAllowCopperPour(pour)
+    o = z.Outline()
+    o.NewOutline()
+    for x, y in pts:
+        o.Append(MM(OX + x), MM(OY + y))
+    board.Add(z)
+    return z
+
+
+def circle_pts(cx, cy, r, n=48):
+    import math
+    return [(cx + r * math.cos(2 * math.pi * i / n), cy + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+
+
+def cap_features(board):
+    """Rule areas and drawing-layer graphics for the light cap (geometry: cap.py).
+    - landing ring of the cap wall, top side: no pads, no vias (tracks and the
+      GND pour under solder mask are allowed and keep the surface level)
+    - around each mounting hole: no copper at all within HOLE_CU_R on every
+      layer; no copper on the back under the screw head; no vias under the boss"""
+    ALL = (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu)
+    for i, r in enumerate(CAP.RING_RECTS):
+        rule_area(board, 'CAP_RING_%d' % i, (pcbnew.F_Cu,),
+                  ((r[0], r[1]), (r[2], r[1]), (r[2], r[3]), (r[0], r[3])), vias=True, pads=True)
+    for ref, (hx, hy) in CAP.HOLES.items():
+        rule_area(board, 'CAP_%s_HOLE' % ref, ALL, circle_pts(hx, hy, CAP.HOLE_CU_R), tracks=True, vias=True, pour=True)
+        rule_area(board, 'CAP_%s_HEAD' % ref, (pcbnew.B_Cu,), circle_pts(hx, hy, CAP.HEAD_KEEPOUT_R), tracks=True, vias=True, pour=True)
+        rule_area(board, 'CAP_%s_BOSS' % ref, (pcbnew.F_Cu,), circle_pts(hx, hy, CAP.BOSS_KEEPOUT_R), vias=True)
+    # drawing layer: wall outline (outer, inner), bosses, screw heads
+    D_ = pcbnew.Dwgs_User
+    for (x1, y1, x2, y2) in (CAP.WALL_OUT, CAP.CAVITY):
+        for a, b in (((x1, y1), (x2, y1)), ((x2, y1), (x2, y2)), ((x2, y2), (x1, y2)), ((x1, y2), (x1, y1))):
+            line(board, a[0], a[1], b[0], b[1], D_, 0.1)
+    for ref, (hx, hy) in CAP.HOLES.items():
+        c = pcbnew.PCB_SHAPE(board)
+        c.SetShape(pcbnew.SHAPE_T_CIRCLE)
+        c.SetCenter(P(hx, hy)); c.SetEnd(P(hx + CAP.BOSS_R, hy))
+        c.SetLayer(D_); c.SetWidth(MM(0.1))
+        board.Add(c)
+    text(board, 'CAP WALL (see mech/cap_interface.md)', 61.4, 5.65, 0.5, D_)
 
 
 def text(board, s, x, y, size=1.0, layer=pcbnew.F_SilkS, rot=0):
@@ -200,7 +260,7 @@ def place():
         # keep silkscreen reference small; values on Fab only
         fp.Reference().SetTextSize(pcbnew.VECTOR2I(MM(0.8), MM(0.8)))
         fp.Reference().SetTextThickness(MM(0.12))
-        if p['ref'][0] in 'RCT' or p['ref'] in ('J1', 'Y1', 'U3', 'U4', 'SW1'):
+        if p['ref'][0] in 'RCTH' or p['ref'] in ('J1', 'Y1', 'U3', 'U4', 'SW1'):
             # dense 0402 area: designators live on the Fab layer / assembly drawing only
             fp.Reference().SetLayer(pcbnew.B_Fab if side == 'B' else pcbnew.F_Fab)
 
@@ -221,13 +281,13 @@ def place():
     # silkscreen
     text(board, 'QRNG DONGLE rA  OV2640 + CH32V307', 27.0, 6.0, 1.0, pcbnew.B_SilkS)
     text(board, 'BOOT', 13.4, 19.0, 0.8)
-    text(board, 'CAMERA HEAD + LED', 60.0, 6.2, 0.8)
-    text(board, 'UNDER LIGHT-TIGHT CAP', 60.0, 19.8, 0.8)
-    for (x1, y1, x2, y2) in ((51.0, 5.0, 69.4, 5.0), (69.4, 5.0, 69.4, 21.0), (69.4, 21.0, 51.0, 21.0)):
-        line(board, x1, y1, x2, y2, pcbnew.F_SilkS)
+    # (no silkscreen on the cap wall landing ring: text sits inside the cavity)
+    text(board, 'CAMERA HEAD + LED', 61.5, 7.7, 0.8)
+    text(board, 'UNDER LIGHT CAP', 61.5, 18.3, 0.8)
     for i, n in enumerate(['3V3', 'GND', 'DIO', 'CLK', 'RST', 'TX', 'RX']):
-        text(board, n, 50.0 + 2.6 * i, 21.9, 0.8, pcbnew.B_SilkS, 90)
-    text(board, 'WCH-LINK / UART2', 58.0, 18.6, 0.8, pcbnew.B_SilkS)
+        text(board, n, 50.0 + 2.6 * i, TP_Y - 2.3, 0.8, pcbnew.B_SilkS, 90)
+    text(board, 'WCH-LINK / UART2', 58.0, TP_Y - 5.6, 0.8, pcbnew.B_SilkS)
+    cap_features(board)
 
     usb_routes(board)
     os.makedirs(os.path.dirname(DSN), exist_ok=True)
@@ -368,6 +428,9 @@ def plan_fanout(board):
     def ok_via(net, x, y):
         if not (0.8 <= x <= BW - 0.8 and 0.8 <= y <= BH - 0.8):
             return False
+        # light cap: no vias in the wall landing ring, under a boss or a screw head
+        if CAP.in_ring(x, y, VIA_D / 2 + 0.1) or CAP.hole_dist(x, y) < CAP.BOSS_KEEPOUT_R + VIA_D / 2 + 0.1:
+            return False
         if not ok_point(net, x, y, VIA_D / 2):
             return False
         for vnet, vx, vy in vias:
@@ -388,6 +451,8 @@ def plan_fanout(board):
         for i in range(n + 1):
             x = a[0] + (b[0] - a[0]) * i / n; y = a[1] + (b[1] - a[1]) * i / n
             if not ok_point(net, x, y, STUB_W / 2, side):
+                return False
+            if CAP.hole_dist(x, y) < CAP.BOSS_KEEPOUT_R + STUB_W / 2:      # copper-free around the cap screws
                 return False
             for vnet, vx, vy in vias:
                 if vnet != net and ((x - vx) ** 2 + (y - vy) ** 2) ** 0.5 < STUB_W / 2 + VIA_D / 2 + CLR + 0.02:
@@ -509,7 +574,8 @@ def patch_dsn(plan):
                 ko.append('    (keepout "" (circle %s %s %s %s))' % (lay, U(VIA_D), U(vx), U(vy)))
     # pull the routing boundary in by 0.15 mm: with the router's own 0.15 mm
     # clearance this keeps copper >= 0.3 mm from the board edge
-    b0 = dsn.index('(boundary'); b1 = dsn.index('(keepout', b0) if '(keepout' in dsn[b0:b0 + 400] else dsn.index('(via ', b0)
+    b0 = dsn.index('(boundary')
+    b1 = min(i for i in (dsn.find(k, b0) for k in ('(keepout', '(via_keepout', '(wire_keepout', '(via ')) if i > 0)
     blk = dsn[b0:b1]
     for old, new in (('%d' % ((OX + BW) * 1000), '%d' % ((OX + BW - 0.15) * 1000)), ('-%d' % ((OY + BH) * 1000), '-%d' % ((OY + BH - 0.15) * 1000)),
                      (' %d ' % (OX * 1000), ' %d ' % ((OX + 0.15) * 1000)), ('-%d' % (OY * 1000), '-%d' % ((OY + 0.15) * 1000))):
