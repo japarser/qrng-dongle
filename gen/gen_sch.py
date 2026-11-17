@@ -88,13 +88,13 @@ def mcu_symbol():
 # group -> (origin x, origin y, title); parts are laid out left to right.
 GROUPS = [
     ('USB-C device port, ESD', 25.4, 38.1, ['J1', 'U5', 'R1', 'R2']),
-    ('Power: 5V -> 3.3V; sensor rails 2.8V (AVDD) and 1.2V (DVDD), switchable',
-     25.4, 127.0, ['U2', 'C1', 'C2', 'U3', 'C3', 'C4', 'U4', 'C6', 'R3']),
+    ('Power: 5V -> 3.3V; sensor rails 2.8V (AVDD) and 1.3V (DVDD) straight from VBUS, switchable',
+     25.4, 127.0, ['U2', 'C1', 'C2', 'U3', 'C3', 'C4', 'U4', 'C22', 'C6', 'R17', 'R18', 'C23', 'R3']),
     ('MCU decoupling, clock, reset, boot', 25.4, 190.5,
      ['C9', 'C10', 'C11', 'C12', 'C13', 'C14', 'C15', 'C16', 'C17', 'Y1', 'C18', 'C19',
       'SW1', 'R4', 'R5']),
-    ('Illumination LED: PWM -> 2-pole RC -> LED (DC, uA range); LED_HI = coarse boost',
-     25.4, 254.0, ['R12', 'C20', 'R13', 'C21', 'R14', 'R15', 'D1']),
+    ('Illumination LED: PWM -> 2-pole RC -> NPN current sink, LED from VBUS; LED_HI low = x11 range',
+     25.4, 254.0, ['R12', 'C20', 'R13', 'C21', 'Q1', 'R14', 'R15', 'D1']),
     ('Status LED, debug pads (WCH-LinkE SWDIO/SWCLK, UART2), ERC power flags',
      25.4, 317.5, ['R16', 'D2', 'TP1', 'TP2', 'TP3', 'TP4', 'TP5', 'TP6', 'TP7']),
     ('MCU: CH32V307VCT6 (USB 2.0 HS PHY + DVP)', 330.2, 38.1, ['U1']),
@@ -234,10 +234,14 @@ def build():
          '2. XCLK from PA8 (MCO or TIM1_CH1, 12/24 MHz). SCCB on I2C2 (PB10/PB11).\n'
          '3. USB 2.0 high speed on PB6/PB7 (internal PHY, no series resistors). HSE 8 MHz is the\n'
          '   USBHS PLL reference.\n'
-         '4. Programming: WCH-LinkE on TP3/TP4 (SWDIO/SWCLK). BOOT0 button -> ROM bootloader.\n'
+         '4. Programming: WCH-LinkE on TP3/TP4 (SWDIO/SWCLK), or the ROM USB loader on PB6/PB7 (WCH EVT\n'
+         '   manual V1.9 section 5): hold BOOT (BOOT0 high, BOOT1 low) while plugging in.\n'
          '5. J2 is bottom-contact; the module lies lens-up with the flex straight. Connector pad n\n'
          '   carries module pin 25-n. CHECK against the actual module before ordering.\n'
-         '6. LED D1 current = (V(LED_F2) - Vf)/1k, set by TIM3_CH3 PWM duty; servo on mean pixel value.'),
+         '6. LED D1 current = (V(LED_F2) - Vbe(Q1)) / R14 (10k; R14 || R15 = 909 R when LED_HI is driven low),\n'
+         '   V(LED_F2) = 3.3 V x TIM3_CH3 duty; servo on mean pixel value. Never drive LED_HI as a PWM.\n'
+         '7. U3/U4 take VBUS; their enables are pulled up to +3V3, so DOVDD (3.3 V) is up before AVDD/DVDD.\n'
+         '   DVDD = 0.8 V x (1 + R17/R18) = 1.32 V (OV2640 v2.2: 1.24..1.36 V).'),
     ]
     for x, y, t in notes:
         items.append([S('text'), t, [S('exclude_from_sim'), S('no')], [S('at'), x, y, 0],

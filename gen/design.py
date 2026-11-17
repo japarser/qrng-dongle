@@ -52,9 +52,9 @@ MCU_NETS = {
     'PB11': 'SCCB_SDA',   # I2C2_SDA
     'PC6': 'CAM_RESET',
     'PC7': 'CAM_PWDN',
-    'PC5': 'CAM_PWR_EN',  # enables the 2.8 V and 1.2 V sensor LDOs
-    'PB0': 'LED_PWM',     # TIM3_CH3 -> 2-pole RC -> LED (fine, uA range)
-    'PB1': 'LED_HI',      # GPIO, static extra LED current (coarse range)
+    'PC5': 'CAM_PWR_EN',  # enables the 2.8 V and 1.3 V sensor LDOs
+    'PB0': 'LED_PWM',     # TIM3_CH3 -> 2-pole RC -> base of the LED current sink Q1
+    'PB1': 'LED_HI',      # GPIO: Hi-Z = fine range (10k emitter R), driven LOW = x11 range (adds 1k)
     'PA15': 'STAT_LED',
     'PA2': 'DBG_TX',      # USART2_TX
     'PA3': 'DBG_RX',      # USART2_RX
@@ -88,7 +88,7 @@ CAM_MODULE = {
     7: 'DVP_VSYNC',
     8: 'CAM_PWDN',    # active high
     9: 'DVP_HREF',
-    10: '+1V2',       # DVDD
+    10: '+1V3',       # DVDD (OV2640 datasheet v2.2: 1.3 V +/-5 %)
     11: '+3V3',       # DOVDD
     12: 'DVP_D9',     # Y9
     13: 'XCLK',
@@ -126,6 +126,7 @@ L = {
     'C4u7': ('CL05A475MP5NRNC', 'C23733'),
     'C10u': ('CL10A106KP8NNNC', 'C19702'),
     'C20p': ('0402CG200J500NT', 'C1554'),
+    'C10n': ('CL05B103KB5NNNC', 'C15195'),
 }
 
 PARTS = []
@@ -168,17 +169,30 @@ part('U5', 'Power_Protection:USBLC6-2SC6', 'USBLC6-2SC6', 'Package_TO_SOT_SMD:SO
 # ---- power ------------------------------------------------------------------
 part('U2', 'Regulator_Linear:ME6211C33M5', 'ME6211C33M5G-N', 'Package_TO_SOT_SMD:SOT-23-5',
      {1: 'VBUS', 2: 'GND', 3: 'VBUS', 4: None, 5: '+3V3'}, 'ME6211C33M5G-N', 'C82942')
+# U3/U4 are fed from VBUS, not from +3V3, so the 3.3 V regulator U2 only carries
+# the MCU, the USB PHY and the sensor I/O rail (review finding m1).  Their
+# enables are pulled up to +3V3 (R3): AVDD/DVDD cannot come up before DOVDD.
 part('U3', 'Regulator_Linear:ME6211C28M5', 'ME6211C28M5G-N', 'Package_TO_SOT_SMD:SOT-23-5',
-     {1: '+3V3', 2: 'GND', 3: 'CAM_PWR_EN', 4: None, 5: '+2V8'}, 'ME6211C28M5G-N', 'C53099')
-part('U4', 'Regulator_Linear:ME6211C12M5', 'ME6211C12M5G-N', 'Package_TO_SOT_SMD:SOT-23-5',
-     {1: '+3V3', 2: 'GND', 3: 'CAM_PWR_EN', 4: None, 5: '+1V2'}, 'ME6211C12M5G-N', 'C236672')
+     {1: 'VBUS', 2: 'GND', 3: 'CAM_PWR_EN', 4: None, 5: '+2V8'}, 'ME6211C28M5G-N', 'C53099')
+# DVDD = 1.3 V nominal (OV2640 v2.2: 1.24 / 1.3 / 1.36 V).  No fixed 1.3 V
+# SOT-23-5 LDO was found in JLCPCB's parts list, so: adjustable AP2127K-ADJ
+# (Diodes DS36478: pin 1 VIN, 2 GND, 3 EN, 4 ADJ, 5 VOUT; VREF 0.8 V +/-2 %;
+# VIN 2.5-6 V) with R17/R18 = 3.3k/5.1k: 0.8 * (1 + 3.3/5.1) = 1.318 V
+# (1.281..1.354 V with 2 % reference and 1 % resistors).  C23 = feed-forward
+# capacitor (datasheet: 0.7 kHz < 1/(2 pi R1 Cff) < 15 kHz; here 4.8 kHz).
+part('U4', 'Regulator_Linear:AP2127K-ADJ', 'AP2127K-ADJ (1.3V)', 'Package_TO_SOT_SMD:SOT-23-5',
+     {1: 'VBUS', 2: 'GND', 3: 'CAM_PWR_EN', 4: 'FB_1V3', 5: '+1V3'}, 'AP2127K-ADJTRG1', 'C96343')
 C('C1', '4.7u', 'C4u7', 'VBUS')
 C('C2', '10u', 'C10u', '+3V3')
-C('C3', '1u', 'C1u', '+3V3')      # U3/U4 input
+C('C3', '1u', 'C1u', 'VBUS')      # U3 input (VBUS total 4.7u + 1u + 1u = 6.7 uF, under the USB 10 uF limit)
+C('C22', '1u', 'C1u', 'VBUS')     # U4 input
 C('C4', '1u', 'C1u', '+2V8')
 C('C5', '100n', 'C100n', '+2V8')  # at the FPC connector
-C('C6', '1u', 'C1u', '+1V2')
-C('C7', '100n', 'C100n', '+1V2')  # at the FPC connector
+C('C6', '1u', 'C1u', '+1V3')
+C('C7', '100n', 'C100n', '+1V3')  # at the FPC connector
+R('R17', '3.3k', 'R3k3', '+1V3', 'FB_1V3')
+R('R18', '5.1k', 'R5k1', 'FB_1V3', 'GND')
+C('C23', '10n', 'C10n', '+1V3', 'FB_1V3')
 C('C8', '100n', 'C100n', '+3V3')  # DOVDD at the FPC connector
 R('R3', '10k', 'R10k', 'CAM_PWR_EN', '+3V3')   # sensor rails default ON
 
@@ -207,14 +221,21 @@ R('R9', '4.7k', 'R4k7', 'SCCB_SDA', '+3V3')
 R('R10', '10k', 'R10k', 'CAM_RESET', '+3V3')
 R('R11', '10k', 'R10k', 'CAM_PWDN', 'GND')
 
-# ---- illumination LED: PWM -> 2-pole RC (fc ~34 Hz) -> 1k -> LED --------------
+# ---- illumination LED: PWM -> 2-pole RC (fc ~34 Hz) -> NPN current sink --------
+# The white LED (Vf 2.6-3.1 V) hangs from VBUS; Q1 is an emitter follower, so
+# I_LED = (3.3 V * duty - Vbe) / R14, independent of the LED's Vf and of VBUS
+# (review finding m6).  R14 = 10k: 0..~110 uA with at least 1.1 V of collector
+# headroom at VBUS = 4.4 V.  LED_HI driven LOW puts R15 = 1k in parallel
+# (x11: up to ~1.2 mA); leave it Hi-Z (or high) for the fine range.
 R('R12', '4.7k', 'R4k7', 'LED_PWM', 'LED_F1')
 C('C20', '1u', 'C1u', 'LED_F1')
 R('R13', '4.7k', 'R4k7', 'LED_F1', 'LED_F2')
 C('C21', '1u', 'C1u', 'LED_F2')
-R('R14', '1k', 'R1k', 'LED_F2', 'LED_A')
-R('R15', '3.3k', 'R3k3', 'LED_HI', 'LED_A')
-part('D1', 'Device:LED', 'WHITE', FP_LED, {1: 'GND', 2: 'LED_A'}, 'KT-0603W', 'C2290')
+part('Q1', 'Transistor_BJT:MMBT3904', 'MMBT3904', 'Package_TO_SOT_SMD:SOT-23',
+     {1: 'LED_F2', 2: 'LED_E', 3: 'LED_K'}, 'MMBT3904', 'C20526')
+R('R14', '10k', 'R10k', 'LED_E', 'GND')
+R('R15', '1k', 'R1k', 'LED_E', 'LED_HI')
+part('D1', 'Device:LED', 'WHITE', FP_LED, {1: 'LED_K', 2: 'VBUS'}, 'KT-0603W', 'C2290')
 
 # ---- status LED ---------------------------------------------------------------
 R('R16', '1k', 'R1k', 'STAT_LED', 'STAT_A')

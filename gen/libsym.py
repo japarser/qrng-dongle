@@ -34,6 +34,10 @@ def load(lib_id):
                 out.append(c)
             else:
                 out.append(c)
+        if props:
+            # properties only the derived symbol has: keep them (after the last inherited property)
+            last = max(i for i, c in enumerate(out) if isinstance(c, list) and c[0] == 'property')
+            out[last + 1:last + 1] = list(props.values())
         out[1] = name
         s = out
     s[1] = lib + ':' + name

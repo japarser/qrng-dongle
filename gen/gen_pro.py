@@ -56,7 +56,7 @@ pro = {
         "netclass_assignments": None,
         "netclass_patterns": [
             {"netclass": "Power", "pattern": "/+3V3"}, {"netclass": "Power", "pattern": "/+2V8"},
-            {"netclass": "Power", "pattern": "/+1V2"}, {"netclass": "Power", "pattern": "/VBUS"},
+            {"netclass": "Power", "pattern": "/+1V3"}, {"netclass": "Power", "pattern": "/VBUS"},
             {"netclass": "Power", "pattern": "/GND"}
         ]
     },
