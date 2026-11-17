@@ -68,19 +68,26 @@ PLACE = {
     'C8': (41.9, 22.6, 0, 'F'),       # DOVDD at connector
     # sensor LDOs: in the strips beside the cap, between the cap screw bosses
     'U3': (60.4, 2.5, 0, 'F'),
-    'C3': (56.6, 2.0, 0, 'F'),
+    'C3': (56.9, 2.6, 0, 'F'),        # U3 input cap (VBUS), next to the VBUS trunk tap
+    'R3': (44.5, 2.2, 0, 'F'),        # CAM_PWR_EN pull-up to +3V3 (above J2)
     'C4': (64.0, 1.6, 0, 'F'),
-    'U4': (60.4, 23.5, 0, 'F'),
-    'R3': (56.6, 24.0, 0, 'F'),
-    'C6': (64.0, 22.6, 0, 'F'),
-    'R15': (64.0, 24.4, 0, 'F'),     # LED_HI resistor stays on this side (routes to the MCU along the back)
-    # LED filter stage 2 and the 1k current resistor: outside the cap, left of J2
+    'U4': (59.2, 23.5, 0, 'F'),       # AP2127K-ADJ, 1.3 V
+    'C22': (56.1, 22.55, 180, 'F'),   # U4 input cap (VBUS pad 1.5 mm from pin 1)
+    'C6': (63.2, 22.4, 0, 'F'),       # U4 output cap
+    'R17': (63.2, 23.55, 0, 'F'),     # 1.3 V divider, top (+1V3 -> FB)
+    'R18': (63.2, 24.7, 180, 'F'),    # 1.3 V divider, bottom (FB -> GND)
+    'C23': (65.2, 24.4, 270, 'F'),    # feed-forward cap across R17
+    # LED filter stage 2 and the current sink Q1/R14/R15: outside the cap, left of J2
     'R13': (40.4, 24.6, 0, 'F'),
     'C21': (42.6, 24.6, 0, 'F'),
-    'R14': (44.8, 24.6, 0, 'F'),
+    'Q1': (45.5, 24.2, 0, 'F'),
+    'R14': (48.4, 23.5, 0, 'F'),
+    'R15': (48.4, 24.9, 0, 'F'),
     'D1': (69.0, 13.0, 90, 'F'),      # illumination LED beyond the camera head, inside the cap
 }
 TP_Y = 19.0                            # test pads on the back, clear of the cap screw heads
+SILK_REF_ON_FAB = {'J1', 'Y1', 'U3', 'U4', 'SW1', 'Q1'}   # designators shown on the Fab layer only
+SHELL_X2 = 6.25                        # USB-C shell keep-out ends just before J1's SMD pad row (x >= 6.47)
 for i in range(7):
     PLACE['TP%d' % (i + 1)] = (50.0 + 2.6 * i, TP_Y, 0, 'B')
 for _ref, (_x, _y) in CAP.HOLES.items():   # cap mounting holes (NPTH)
@@ -258,9 +265,11 @@ def place():
         if missing:
             raise SystemExit('%s: footprint %s lacks pads %s' % (p['ref'], name, sorted(missing)))
         # keep silkscreen reference small; values on Fab only
-        fp.Reference().SetTextSize(pcbnew.VECTOR2I(MM(0.8), MM(0.8)))
-        fp.Reference().SetTextThickness(MM(0.12))
-        if p['ref'][0] in 'RCTH' or p['ref'] in ('J1', 'Y1', 'U3', 'U4', 'SW1'):
+        # silkscreen designators at JLCPCB's minimum legible size (1.0 mm high,
+        # 0.15 mm stroke); the ones that do not fit at that size live on Fab
+        fp.Reference().SetTextSize(pcbnew.VECTOR2I(MM(1.0), MM(1.0)))
+        fp.Reference().SetTextThickness(MM(0.15))
+        if p['ref'][0] in 'RCTH' or p['ref'] in SILK_REF_ON_FAB:
             # dense 0402 area: designators live on the Fab layer / assembly drawing only
             fp.Reference().SetLayer(pcbnew.B_Fab if side == 'B' else pcbnew.F_Fab)
 
@@ -280,16 +289,26 @@ def place():
 
     # silkscreen
     text(board, 'QRNG DONGLE rA  OV2640 + CH32V307', 27.0, 6.0, 1.0, pcbnew.B_SilkS)
-    text(board, 'BOOT', 13.4, 19.0, 0.8)
+    # all board text >= 1.0 mm high, 0.15 mm stroke (JLCPCB silkscreen minimum)
+    text(board, 'BOOT', 13.4, 18.9, 1.0)
     # (no silkscreen on the cap wall landing ring: text sits inside the cavity)
-    text(board, 'CAMERA HEAD + LED', 61.5, 7.7, 0.8)
-    text(board, 'UNDER LIGHT CAP', 61.5, 18.3, 0.8)
+    text(board, 'CAMERA + LED', 60.5, 7.9, 1.0)
+    text(board, 'UNDER CAP', 60.5, 18.1, 1.0)
     for i, n in enumerate(['3V3', 'GND', 'DIO', 'CLK', 'RST', 'TX', 'RX']):
-        text(board, n, 50.0 + 2.6 * i, TP_Y - 2.3, 0.8, pcbnew.B_SilkS, 90)
-    text(board, 'WCH-LINK / UART2', 58.0, TP_Y - 5.6, 0.8, pcbnew.B_SilkS)
+        text(board, n, 50.0 + 2.6 * i, TP_Y - 2.6, 1.0, pcbnew.B_SilkS, 90)
+    text(board, 'WCH-LINK / UART2', 58.0, TP_Y - 6.2, 1.0, pcbnew.B_SilkS)
     cap_features(board)
+    # no top-layer tracks or vias under the USB-C shell (review finding m3);
+    # the GND pour is allowed there (the shell is GND)
+    rule_area(board, 'J1_SHELL', (pcbnew.F_Cu,), ((0.0, 8.0), (SHELL_X2, 8.0), (SHELL_X2, 18.0), (0.0, 18.0)),
+              tracks=True, vias=True)
 
     usb_routes(board)
+    vbus_trunk(board)
+    # no vias over the VBUS trunk corridors (it runs on In2 along three edges)
+    for i, r in enumerate(((10.0, 0.0, BW, 1.15), (BW - 1.15, 0.0, BW, BH), (56.0, BH - 1.15, BW, BH))):
+        rule_area(board, 'VBUS_TRUNK_%d' % i, (pcbnew.F_Cu,),
+                  ((r[0], r[1]), (r[2], r[1]), (r[2], r[3]), (r[0], r[3])), vias=True)
     os.makedirs(os.path.dirname(DSN), exist_ok=True)
     pcbnew.SaveBoard(PCB, board)
     board = pcbnew.LoadBoard(PCB)
@@ -312,18 +331,25 @@ def padpos(board, ref, num):
 
 
 def usb_routes(board):
-    """Hand-placed USB 2.0 HS routing: J1 -> U5 (ESD, flow-through) -> U1.
-    0.2 mm tracks on F.Cu over the In1 GND plane; the two inner connector
-    pads (A6/A7) are joined to the outer pair through two short B.Cu links."""
+    """Hand-placed, locked USB 2.0 HS routing, complete from connector to MCU:
+    J1 -> U5 pads 4/6 -> straight under U5 -> pads 3/1 -> U1 (pads 92/93).
+    0.2 mm tracks on F.Cu over the In1 GND plane.  The two inner connector
+    pads (A6/A7) are joined to the outer pair through two short B.Cu links.
+    U5's VBUS pin (pad 5, enclosed by the pair on the top layer) gets a locked
+    stub and via under the package; the autorouter continues from that via.
+    Nothing on /USB_DP or /USB_DM is left for the autorouter (tools/check_usb.py
+    fails the build if it finds an unlocked item on either net).
+    Every via position on a track is also a track vertex (the checker builds
+    a graph from segment end points)."""
     dp, dm = board.FindNet('/USB_DP'), board.FindNet('/USB_DM')
     if any(t.GetNetCode() in (dp.GetNetCode(), dm.GetNetCode()) for t in board.GetTracks()):
         return
     W = 0.2
 
-    def seg(net, pts, layer=pcbnew.F_Cu):
+    def seg(net, pts, layer=pcbnew.F_Cu, w=W):
         for a, b in zip(pts, pts[1:]):
             t = pcbnew.PCB_TRACK(board)
-            t.SetStart(P(*a)); t.SetEnd(P(*b)); t.SetWidth(MM(W)); t.SetLayer(layer); t.SetNet(net)
+            t.SetStart(P(*a)); t.SetEnd(P(*b)); t.SetWidth(MM(w)); t.SetLayer(layer); t.SetNet(net)
             t.SetLocked(True)
             board.Add(t)
 
@@ -339,32 +365,103 @@ def usb_routes(board):
     assert ys == sorted(ys) and abs(ys[3] - ys[0] - 1.5) < 1e-3, ys     # B7(D-) A6(D+) A7(D-) B6(D+), top to bottom
     u_dm_in, u_dp_in = padpos(board, 'U5', '4'), padpos(board, 'U5', '6')
     u_dm_out, u_dp_out = padpos(board, 'U5', '3'), padpos(board, 'U5', '1')
+    u_vbus = padpos(board, 'U5', '5')
     assert u_dm_in[0] < u_dm_out[0] and u_dm_in[1] < u_dp_in[1], (u_dm_in, u_dp_in)
+    assert abs(u_dm_in[1] - u_dm_out[1]) < 1e-6 and abs(u_dp_in[1] - u_dp_out[1]) < 1e-6
     m_dm, m_dp = padpos(board, 'U1', '92'), padpos(board, 'U1', '93')
     assert m_dm[1] < m_dp[1]
-    yt, yb = u_dm_in[1] - 0.2, u_dp_in[1] + 0.2            # outer pair escape rows
+    # escape rows of the outer pair.  D+ swings 0.3 mm wider than D- on both
+    # sides of U5: that makes up the length D- gains on its longer way to U1.
+    yt, yb = u_dm_in[1] - 0.2, u_dp_in[1] + 0.5
+    # the pair leaves the pads straight for xs mm before it spreads: that
+    # leaves CC1 (pad A5, just above D-) and CC2 a way out to the right now
+    # that nothing may run under the connector shell
+    xs = 1.36
+    vb7 = (x0 + 3.05, yt)              # D- link via on the D- row
+    vb6 = (x0 + 2.31, yb)              # D+ link via on the D+ row
     # outer pads -> ESD
-    seg(dm, [b7, (x0 + 0.86, b7[1]), (x0 + 0.86 + (b7[1] - yt), yt), (u_dm_in[0] - 0.86, yt),
+    seg(dm, [b7, (x0 + xs, b7[1]), (x0 + xs + (b7[1] - yt), yt), vb7, (u_dm_in[0] - 0.86, yt),
              (u_dm_in[0] - 0.66, u_dm_in[1]), u_dm_in])
-    seg(dp, [b6, (x0 + 0.86, b6[1]), (x0 + 0.86 + (yb - b6[1]), yb), (u_dp_in[0] - 0.86, yb),
-             (u_dp_in[0] - 0.66, u_dp_in[1]), u_dp_in])
+    seg(dp, [b6, (x0 + xs, b6[1]), (x0 + xs + (yb - b6[1]), yb), vb6,
+             (u_dp_in[0] - 0.66 - (yb - u_dp_in[1]), yb), (u_dp_in[0] - 0.66, u_dp_in[1]), u_dp_in])
+    # through the ESD part: pad 4 -> pad 3 and pad 6 -> pad 1, straight under the body
+    seg(dm, [u_dm_in, u_dm_out])
+    seg(dp, [u_dp_in, u_dp_out])
     # inner pads -> vias -> B.Cu links to the outer rows
-    va6 = (x0 + 1.51, a6[1] - 0.2)
-    seg(dp, [a6, (x0 + 1.11, a6[1]), (x0 + 1.31, va6[1]), va6])
+    va6 = (x0 + 2.01, a6[1] - 0.2)
+    seg(dp, [a6, (x0 + 1.61, a6[1]), (x0 + 1.81, va6[1]), va6])
     via(dp, *va6)
-    vb6 = (x0 + 1.81, yb)
     via(dp, *vb6)
     seg(dp, [va6, vb6], pcbnew.B_Cu)
-    va7 = (x0 + 2.51, a7[1])
+    va7 = (x0 + 2.80, a7[1])
     seg(dm, [a7, va7])
     via(dm, *va7)
-    vb7 = (x0 + 2.91, yt)
     via(dm, *vb7)
     seg(dm, [va7, vb7], pcbnew.B_Cu)
     # ESD -> MCU
     xk = m_dm[0] - 1.6
     seg(dm, [u_dm_out, (xk - (m_dm[1] - u_dm_out[1]), u_dm_out[1]), (xk, m_dm[1]), m_dm])
-    seg(dp, [u_dp_out, (xk - 0.5, u_dp_out[1]), (xk - 0.5 + abs(m_dp[1] - u_dp_out[1]), m_dp[1]), m_dp])
+    yd = u_dp_out[1] + 0.3
+    seg(dp, [u_dp_out, (u_dp_out[0] + 0.46, u_dp_out[1]), (u_dp_out[0] + 0.76, yd),
+             (xk - 0.5 - (yd - m_dp[1]), yd), (xk - 0.5, m_dp[1]), m_dp])
+    # U5 pad 5 (VBUS): stub + via between the pad columns, under the package
+    vbus = board.FindNet('/VBUS')
+    vv = (u_vbus[0] + 1.04, u_vbus[1])
+    seg(vbus, [u_vbus, vv], w=0.3)
+    via(vbus, *vv)
+
+
+# VBUS trunk on In2 (the +3V3 plane layer) along three board edges: it feeds
+# the two sensor regulators and the LED on the far side of the board, which the
+# autorouter could not reach with a 0.3 mm track through the MCU/connector
+# area.  Edge runs only, so the +3V3 plane is not cut anywhere it is used.
+TRUNK_W = 0.4
+TRUNK = [(10.6, 0.7), (71.3, 0.7), (71.3, 25.3), (56.58, 25.3)]
+TRUNK_TAPS = {                       # name: (via position, point on the trunk it joins)
+    'usb': ((10.6, 1.9), (10.6, 0.7)),       # autorouter joins J1 / C1 / U2 / U5 to this via
+    'u3': ((56.42, 1.55), (56.42, 0.7)),
+    'u4': ((56.58, 24.1), (56.58, 25.3)),
+    'led': ((68.0, None), (71.3, None)),     # y = D1 anode pad
+}
+
+
+def vbus_trunk(board):
+    if any(t.IsLocked() and t.GetLayer() == pcbnew.In2_Cu and t.Type() != pcbnew.PCB_VIA_T for t in board.GetTracks()):
+        return
+    vbus = board.FindNet('/VBUS')
+
+    def seg(pts, layer, w):
+        for a, b in zip(pts, pts[1:]):
+            t = pcbnew.PCB_TRACK(board)
+            t.SetStart(P(*a)); t.SetEnd(P(*b)); t.SetWidth(MM(w)); t.SetLayer(layer); t.SetNet(vbus)
+            t.SetLocked(True)
+            board.Add(t)
+
+    def via(x, y):
+        v = pcbnew.PCB_VIA(board)
+        v.SetPosition(P(x, y)); v.SetWidth(pcbnew.F_Cu, MM(0.6)); v.SetDrill(MM(0.3)); v.SetNet(vbus)
+        v.SetLocked(True)
+        board.Add(v)
+
+    d1a = padpos(board, 'D1', '2')
+    c3, u3 = padpos(board, 'C3', '1'), padpos(board, 'U3', '1')
+    c22, u4 = padpos(board, 'C22', '1'), padpos(board, 'U4', '1')
+    taps = dict(TRUNK_TAPS)
+    taps['led'] = ((68.0, d1a[1]), (71.3, d1a[1]))
+    assert abs(c3[0] - taps['u3'][0][0]) < 1e-6 and abs(c22[0] - taps['u4'][0][0]) < 1e-6, (c3, c22)
+    # split the trunk at the tap points so every junction is a track vertex
+    pts = [TRUNK[0], taps['u3'][1], TRUNK[1], taps['led'][1], TRUNK[2], TRUNK[3]]
+    seg(pts, pcbnew.In2_Cu, TRUNK_W)
+    for name, (v, j) in taps.items():
+        if v != j:
+            seg([j, v], pcbnew.In2_Cu, TRUNK_W)
+        via(*v)
+    # consumers on the far side: locked top-layer stubs to the taps
+    seg([c3, taps['u3'][0]], pcbnew.F_Cu, 0.3)
+    seg([u3, (taps['u3'][0][0], u3[1])], pcbnew.F_Cu, 0.3)
+    seg([c22, taps['u4'][0]], pcbnew.F_Cu, 0.3)
+    seg([u4, (c22[0], u4[1])], pcbnew.F_Cu, 0.3)
+    seg([d1a, taps['led'][0]], pcbnew.F_Cu, 0.3)
 
 
 def _dist_pt_seg(px, py, ax, ay, bx, by):
@@ -594,6 +691,7 @@ def import_ses():
     inner = [t for t in board.GetTracks() if t.GetLayer() in (pcbnew.In1_Cu, pcbnew.In2_Cu) and t.Type() != pcbnew.PCB_VIA_T]
     print('SES import', ok, 'tracks:', len(board.GetTracks()), '| inner-layer segments:', len(inner))
     usb_routes(board)
+    vbus_trunk(board)
     add_fanout(board, plan_fanout(board))
     gnd = board.FindNet('/GND')
     rect_zone(board, gnd, pcbnew.F_Cu, 'GND_TOP', 0, thermal=True)
