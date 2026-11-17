@@ -1,3 +1,26 @@
+J1 USB_C_Receptacle_HRO_TYPE-C-31-M-12 rot -90.0
+      x=  5.75 y= 10.11  
+      x=  5.75 y= 15.89  
+  A1  x=  7.19 y=  9.75  /GND
+  A4  x=  7.19 y= 10.55  /VBUS
+  A5  x=  7.19 y= 11.75  /CC1
+  A6  x=  7.19 y= 12.75  /USB_DP
+  A7  x=  7.19 y= 13.25  /USB_DM
+  A8  x=  7.19 y= 14.25  unconnected-(J1-SBU1-PadA8)
+  A9  x=  7.19 y= 15.45  /VBUS
+  A12 x=  7.19 y= 16.25  /GND
+  B1  x=  7.19 y= 16.25  /GND
+  B4  x=  7.19 y= 15.45  /VBUS
+  B5  x=  7.19 y= 14.75  /CC2
+  B6  x=  7.19 y= 13.75  /USB_DP
+  B7  x=  7.19 y= 12.25  /USB_DM
+  B8  x=  7.19 y= 11.25  unconnected-(J1-SBU2-PadB8)
+  B9  x=  7.19 y= 10.55  /VBUS
+  B12 x=  7.19 y=  9.75  /GND
+  S1  x=  6.28 y=  8.68  /GND
+  S1  x=  2.10 y=  8.68  /GND
+  S1  x=  6.28 y= 17.32  /GND
+  S1  x=  2.10 y= 17.32  /GND
 J2 Jushuo_AFC07-S24FCA-00_1x24-1MP_P0.50_Horizontal rot 90.0
   1   x= 43.90 y= 18.75  /DVP_D0
   2   x= 43.90 y= 18.25  /DVP_D1
