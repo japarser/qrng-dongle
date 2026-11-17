@@ -1,6 +1,87 @@
 # Independent pre-order review: qrng-dongle rev A
 
-**Verdict: No blocking issues found.** Two MAJOR findings (M1, M2) should be fixed before the order is placed; neither needs hardware to fix.
+## Re-review of 3f2ffae (2026-11-17)
+
+**Verdict: No blocking issues found.** Both earlier MAJOR findings and all six MINOR findings are fixed in the generated board, netlist and fab files. The new circuitry checks out against the datasheets. New findings: 1 MINOR, 5 NOTE.
+
+**Is it reasonable to order 5 boards with 2 assembled? Yes**, provided the order-time checklist below is worked through before paying. What remains cannot be settled from files: JLCPCB's part orientations, the CH32V307 lot code, and the fit of a real camera module.
+
+How it was checked: ERC/DRC re-run on a scratch copy of 3f2ffae (0 ERC; 1 DRC warning, the known J1 footprint edit; 0 unconnected; 0 parity). Gerbers, drill, position file, BOM, CPL and `cpl_rotations.txt` regenerated and compared with `fab/`: identical apart from timestamps; the zip equals `fab/gerber/`. Zones refilled: unchanged. Board re-dumped with pcbnew and re-measured with my own scripts, not the designers' `check_usb.py`.
+
+### Status of the earlier findings
+
+| ID | Status | Evidence |
+|---|---|---|
+| M1 USB D- side branch | **fixed** | `/USB_DP` 16.87 mm, `/USB_DM` 17.20 mm, every segment 0.2 mm and locked. Each net is one through path plus the unavoidable 4 mm link to its second connector pad (one short B.Cu hop, 2 vias each). U5 pad 4-3 and 6-1 links are now explicit copper. No inner-layer tracks on In1; In1 is one unbroken GND fill under the pair. |
+| M2 CPL rotations | **fixed in the file; preview still required** | Offsets applied: LQFP +270, SOT-23 family +180, HRO USB-C +180. By my own reasoning I believe no row is wrong. Unconfirmed rows: SOT-23 family (public tables disagree; +180 matches my experience), J2 and the LEDs (no reference). |
+| m1 U2 load | **fixed** | U3.1, U4.1 on `/VBUS` in netlist and board. U2 now carries about 60-100 mA: 0.10-0.20 W. |
+| m2 DVDD 1.2 V | **fixed, see N1** | U4 = AP2127K-ADJTRG1, nominal 1.318 V. |
+| m3 tracks under USB-C shell | **fixed** | No F.Cu track and no via of any net inside x -0.5..6.4, y 8.5..17.5. |
+| m4 silkscreen size | **fixed** | All 12 silk texts and 6 visible designators are 1.0 mm / 0.15 mm. |
+| m5 U4 input capacitor | **fixed** | C22 (1 uF, VBUS) 1.5 mm from U4 pin 1; C3 now on VBUS at U3. |
+| m6 LED range | **fixed by redesign, see N2** | Q1 emitter-resistor current sink, LED from VBUS. |
+| n1 DVP_D5 lot | open by nature | Check the lot code on delivery. |
+| n2-n8 | as the designers state | n3 and n5 are documentation changes; n6 not checkable (renders are git-ignored). |
+
+### New findings
+
+**N1 (MINOR) DVDD worst case sits on the sensor's upper limit.**
+- Divider is the right way round: R17 3.3k from +1V3 to FB, R18 5.1k from FB to GND; Vout = 0.8 V x (1 + 3.3/5.1) = 1.318 V.
+- AP2127 datasheet (DS36478 rev 7-2): VREF 0.784 / 0.800 / 0.816 V. With 1 % resistors: 1.281 / 1.318 / 1.355 V. Line regulation adds up to 5 mV (typ 0.5 mV), so the extreme corner is 1.360 V against the OV2640 maximum of 1.36 V. The low side has 41 mV of margin.
+- Their claim holds: among JLCPCB basic 0402 values (as listed by the jlcsearch mirror) no two-resistor pair is closer to 1.300 V, and 7.5k is not basic.
+- Better centring with basic values already on the BOM: make the top resistor 4.7k in parallel with 10k (3.197k) over 5.1k: 1.3015 V nominal, 1.265-1.338 V. One extra 0402.
+- Confidence 85 %. Acceptable for a prototype as it is.
+
+**N2 (NOTE) LED sink: correct, with a duty ceiling the firmware must respect.**
+- Pinout: MMBT3904 (JSCJ, C20526, basic) SOT-23 1 = B, 2 = E, 3 = C; netlist has B = LED_F2, E = LED_E, C = LED_K; D1 pad 1 (cathode) = LED_K, pad 2 = VBUS; R14 10k emitter to GND; R15 1k emitter to LED_HI. Topology is as described.
+- I = (3.3 V x duty - Vbe) / 10k: starts near 15 % duty, 81 nA per 12-bit step.
+- Q1 saturates once the emitter reaches VBUS - Vf - 0.1 V: about 110 uA at the worst case (VBUS 4.4 V, Vf 3.1 V), about 210 uA typically. Above that the current depends on Vf again. With LED_HI low the range is 11 times larger (about 1.2-2.3 mA).
+- Reset and boot: PB0 and PB1 float, the filter capacitors sit at 0 V, so the LED is off. There is no base pull-down, so an unprogrammed board may show a faint glow from pin and collector leakage. Harmless.
+- LED_HI driven high turns the LED off (emitter at 3.0 V, reverse Vbe 3 V, limit 6 V).
+
+**N3 (NOTE) VBUS trunk on In2 is sound.**
+- 0.4 mm locked track from (10.6, 1.9) along the top edge, down the right edge and back along the bottom edge to U4, with taps to U3 and D1. Centre 0.7 mm from the outline, so 0.5 mm copper-to-edge (JLCPCB minimum 0.2 mm); 1.9 mm from the cap-hole centres (rule 1.6 mm); 0.3 mm from the nearest other-net via.
+- The 3V3 fill is still a single outline; only the strips outside the trunk are gone. 0 unconnected after refill, so no 3V3 pad or via is isolated.
+- It does not pass under the USB pair or the crystal. F.Cu is shielded from it by the In1 ground plane; only 4 mm of CAM_PWR_EN on B.Cu runs beside it.
+- 102 mm to U4: about 0.25 ohm if the inner copper is 0.5 oz, about 15-20 mV at 60-100 mA. Fine.
+
+**N4 (NOTE) U3/U4 from VBUS: no hazard found.**
+- Limits: ME6211 6.0 V operating / 6.5 V absolute; AP2127 2.5-6.0 V operating / 6.5 V absolute. Dissipation U3 about 0.09 W, U4 0.11-0.22 W (250 C/W, so up to about +55 C at the sensor's 60 mA maximum).
+- Enables: ME6211 on above 1.0 V, AP2127 on above 1.5 V (active high, 3 Mohm pull-down), both satisfied by a 3.3 V GPIO or R3. R3 pulls to +3V3 and PC5 is powered from +3V3, so AVDD/DVDD cannot lead DOVDD. AP2127 discharges its output when disabled.
+- VBUS capacitance: 4.7 + 1 + 1 = 6.7 uF nominal, under the 10 uF limit.
+- Usual caveat: three regulators with a 6.5 V limit now sit directly on VBUS; a hot-plug overshoot is absorbed only by the ceramics and U5.
+
+**N5 (NOTE) AP2127 details.** Pinout 1 VIN, 2 GND, 3 EN, 4 ADJ, 5 VOUT matches the netlist and the SOT-23-5 footprint. R18 = 5.1k is at the bottom of the datasheet's 5k-200k range for the low-side resistor. Feed-forward C23 10 nF gives 4.8 kHz, inside the recommended 0.7-15 kHz. Output and input capacitors 1 uF as required. Regulation is specified from 1 mA load; the divider alone draws 0.16 mA, so with no module fitted the rail may read slightly high.
+
+**N6 (NOTE) Placement changes.** No courtyard or silkscreen DRC items; no pad, via or track inside the cap landing ring or within the hole keep-outs; D1 is still the only part in the cavity. New parts Q1, R14, R15 sit left of H3; R17, R18, C23 right of U4, all outside the ring.
+
+### BOM and CPL
+- 53 designators in the BOM, 53 rows in the CPL, identical sets, and identical to the board's assembled footprints.
+- New parts: U4 C96343 AP2127K-ADJTRG1 SOT-23-5 (Extended, about 16 000 in stock); Q1 C20526 MMBT3904 SOT-23 (Basic); C23 C15195 10 nF 50 V X7R 0402 (Basic); R17 C25890, R18 C25905, C22 C52923 (Basic, already used). Extended parts: still 8.
+
+### Order-time checklist (before paying)
+Board seen from the top, USB-C on the left.
+
+1. **Layer order** in JLCPCB's Gerber viewer: L1 `F_Cu`, L2 `In1_Cu` (solid ground), L3 `In2_Cu` (3V3 plane with the thin VBUS track round three edges), L4 `B_Cu`. Board 72 x 26 mm, 4 layers, 1.6 mm, standard stackup, vias tented.
+2. **Drill:** four plated slots for the USB-C shell, two 0.65 mm and four 2.2 mm non-plated holes.
+3. **Assembly:** top side only, 2 boards, "confirm parts placement" on.
+4. **Placement preview, each of these:**
+   - U1: pin-1 dot at the lower-left corner (towards the BOOT button).
+   - U2, U3, U4: the three-pin side faces left, pin 1 upper-left.
+   - U5: the three-pin side faces right (towards U1), pin 1 lower-right.
+   - Q1: two pins on the left, single pin on the right.
+   - J1: mouth over the left board edge, signal pads towards U5.
+   - J2: solder tails on the left (towards U1), latch and cable opening on the right.
+   - D1: cathode on the lower pad. D2: cathode on the left pad.
+   - Y1 and SW1: sitting square on their pads.
+5. **Parts:** every BOM line matched to the stated LCSC number, in stock, no substitutions. Look specifically at C2943979 (CH32V307VCT6), C96343 (must be the ADJ version), C262567 (FPC), C165948 (USB-C), C2973805 (crystal).
+6. **On delivery:** CH32V307 lot code (n1), and the "1"/"24" marks on the back of the camera tail before plugging it in.
+
+---
+
+## First review (ebb6940, 2026-11-16)
+
+**Verdict at that time: No blocking issues found.** Two MAJOR findings (M1, M2) should be fixed before the order is placed; neither needs hardware to fix.
 
 Reviewed: `main` at 3b2e9b7, 2026-11-16. Reviewer did not design the board. Nothing in the design, generators or `fab/` was changed.
 
