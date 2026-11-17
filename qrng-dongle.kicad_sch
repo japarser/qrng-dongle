@@ -2939,28 +2939,33 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "Regulator_Linear:ME6211C12M5"
+		(symbol "Regulator_Linear:AP2127K-ADJ"
+			(pin_names
+				(offset 0.254)
+			)
 			(exclude_from_sim no)
 			(in_bom yes)
 			(on_board yes)
 			(property "Reference" "U"
-				(at -4.572 6.35 0)
+				(at -5.08 5.715 0)
 				(effects
 					(font
 						(size 1.27 1.27)
 					)
+					(justify left)
 				)
 			)
-			(property "Value" "ME6211C12M5"
-				(at 10.16 8.636 0)
+			(property "Value" "AP2127K-ADJ"
+				(at 0 5.715 0)
 				(effects
 					(font
 						(size 1.27 1.27)
 					)
+					(justify left)
 				)
 			)
 			(property "Footprint" "Package_TO_SOT_SMD:SOT-23-5"
-				(at -0.508 -13.462 0)
+				(at 0 8.255 0)
 				(effects
 					(font
 						(size 1.27 1.27)
@@ -2968,8 +2973,8 @@
 					(hide yes)
 				)
 			)
-			(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_MICRONE-Nanjing-Micro-One-Elec-ME6211C33R5G_C235316.pdf"
-				(at 0.254 -17.018 0)
+			(property "Datasheet" "https://www.diodes.com/assets/Datasheets/AP2127.pdf"
+				(at 0 2.54 0)
 				(effects
 					(font
 						(size 1.27 1.27)
@@ -2977,8 +2982,8 @@
 					(hide yes)
 				)
 			)
-			(property "Description" "300mA low dropout linear regulator, shutdown pin, 6.5V max input voltage, 1.2V fixed positive output, SOT-23-5"
-				(at 1.778 -15.24 0)
+			(property "Description" "300mA low dropout adjustable linear regulator, shutdown pin, 2.5V-6V input voltage, SOT-23-5 package"
+				(at 0 0 0)
 				(effects
 					(font
 						(size 1.27 1.27)
@@ -2986,7 +2991,7 @@
 					(hide yes)
 				)
 			)
-			(property "ki_keywords" "linear regulator ldo fixed positive"
+			(property "ki_keywords" "linear regulator ldo adjustable positive"
 				(at 0 0 0)
 				(effects
 					(font
@@ -3004,9 +3009,9 @@
 					(hide yes)
 				)
 			)
-			(symbol "ME6211C12M5_1_1"
+			(symbol "AP2127K-ADJ_0_1"
 				(rectangle
-					(start -5.08 5.08)
+					(start -5.08 4.445)
 					(end 5.08 -5.08)
 					(stroke
 						(width 0.254)
@@ -3016,10 +3021,12 @@
 						(type background)
 					)
 				)
+			)
+			(symbol "AP2127K-ADJ_1_1"
 				(pin power_in line
 					(at -7.62 2.54 0)
 					(length 2.54)
-					(name "V_{IN}"
+					(name "VIN"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -3037,7 +3044,7 @@
 				(pin input line
 					(at -7.62 0 0)
 					(length 2.54)
-					(name "CE"
+					(name "EN"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -3055,7 +3062,7 @@
 				(pin power_in line
 					(at 0 -7.62 90)
 					(length 2.54)
-					(name "V_{SS}"
+					(name "GND"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -3070,29 +3077,10 @@
 						)
 					)
 				)
-				(pin no_connect line
-					(at 5.08 0 180)
-					(length 2.54)
-					(hide yes)
-					(name "NC"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "4"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
 				(pin power_out line
 					(at 7.62 2.54 180)
 					(length 2.54)
-					(name "V_{OUT}"
+					(name "VOUT"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -3100,6 +3088,24 @@
 						)
 					)
 					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at 7.62 0 180)
+					(length 2.54)
+					(name "ADJ"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -3587,6 +3593,218 @@
 					(at 5.08 0 180)
 					(length 2.54)
 					(name "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "Transistor_BJT:MMBT3904"
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "Q"
+				(at 5.08 1.905 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "MMBT3904"
+				(at 5.08 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+				(at 5.08 -1.905 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+						(italic yes)
+					)
+					(justify left)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" "https://www.onsemi.com/pdf/datasheet/pzt3904-d.pdf"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+					(hide yes)
+				)
+			)
+			(property "Description" "0.2A Ic, 40V Vce, Small Signal NPN Transistor, SOT-23"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_keywords" "NPN Transistor"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_fp_filters" "SOT?23*"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "MMBT3904_0_1"
+				(polyline
+					(pts
+						(xy -2.54 0)
+						(xy 0.635 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.635 1.905)
+						(xy 0.635 -1.905)
+					)
+					(stroke
+						(width 0.508)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(circle
+					(center 1.27 0)
+					(radius 2.8194)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "MMBT3904_1_1"
+				(polyline
+					(pts
+						(xy 0.635 0.635)
+						(xy 2.54 2.54)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.635 -0.635)
+						(xy 2.54 -2.54)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.27 -1.778)
+						(xy 1.778 -1.27)
+						(xy 2.286 -2.286)
+						(xy 1.27 -1.778)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(pin input line
+					(at -5.08 0 0)
+					(length 2.54)
+					(name "B"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 2.54 5.08 270)
+					(length 2.54)
+					(name "C"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 2.54 -5.08 90)
+					(length 2.54)
+					(name "E"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -6180,7 +6398,7 @@
 			)
 		)
 	)
-	(text "Power: 5V -> 3.3V; sensor rails 2.8V (AVDD) and 1.2V (DVDD), switchable"
+	(text "Power: 5V -> 3.3V; sensor rails 2.8V (AVDD) and 1.3V (DVDD) straight from VBUS, switchable"
 		(exclude_from_sim no)
 		(at 25.4 109.22 0)
 		(effects
@@ -6190,7 +6408,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "13144f23-d07a-5898-a7a5-273c4dd5a77c")
+		(uuid "c1d54354-15d2-57ec-800d-98fca4b3f6d6")
 	)
 	(label "VBUS"
 		(at 50.8 132.08 180)
@@ -6540,7 +6758,7 @@
 			)
 		)
 	)
-	(label "+3V3"
+	(label "VBUS"
 		(at 144.78 132.08 180)
 		(effects
 			(font
@@ -6548,7 +6766,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "28dab45d-c662-5ed3-929e-82c6255125ba")
+		(uuid "a42fffbd-9eb8-529b-a340-36ae94fc1eee")
 	)
 	(label "CAM_PWR_EN"
 		(at 144.78 134.62 180)
@@ -6674,7 +6892,7 @@
 			)
 		)
 	)
-	(label "+3V3"
+	(label "VBUS"
 		(at 194.31 135.89 90)
 		(effects
 			(font
@@ -6682,7 +6900,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "805a168c-af8f-5083-9444-18bf263b744f")
+		(uuid "f061545b-78ad-58e3-acde-3098ee236f45")
 	)
 	(label "GND"
 		(at 194.31 143.51 270)
@@ -6888,7 +7106,7 @@
 			)
 		)
 	)
-	(label "+3V3"
+	(label "VBUS"
 		(at 238.76 132.08 180)
 		(effects
 			(font
@@ -6896,7 +7114,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "8b8dfad1-f936-585d-8501-e6bd9809729f")
+		(uuid "b46ae37e-3509-5917-a3c9-224d5d9c44e3")
 	)
 	(label "CAM_PWR_EN"
 		(at 238.76 134.62 180)
@@ -6918,7 +7136,7 @@
 		)
 		(uuid "e30b7bfb-2733-5fb5-82ed-10364c90f429")
 	)
-	(label "+1V2"
+	(label "+1V3"
 		(at 254 132.08 0)
 		(effects
 			(font
@@ -6926,10 +7144,20 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "eb213943-777b-58df-902d-a2240c4b894f")
+		(uuid "dee2194c-004c-5e10-b23a-725731541239")
+	)
+	(label "FB_1V3"
+		(at 254 134.62 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "4b6840c2-101f-58ac-bdbd-314fbfd94b99")
 	)
 	(symbol
-		(lib_id "Regulator_Linear:ME6211C12M5")
+		(lib_id "Regulator_Linear:AP2127K-ADJ")
 		(at 246.38 134.62 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -6945,7 +7173,7 @@
 				)
 			)
 		)
-		(property "Value" "ME6211C12M5G-N"
+		(property "Value" "AP2127K-ADJ (1.3V)"
 			(at 246.38 127 0)
 			(effects
 				(font
@@ -6980,7 +7208,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "ME6211C12M5G-N"
+		(property "MPN" "AP2127K-ADJTRG1"
 			(at 246.38 134.62 0)
 			(effects
 				(font
@@ -6989,7 +7217,7 @@
 				(hide yes)
 			)
 		)
-		(property "LCSC" "C236672"
+		(property "LCSC" "C96343"
 			(at 246.38 134.62 0)
 			(effects
 				(font
@@ -7007,11 +7235,11 @@
 		(pin "2"
 			(uuid "5ab21f4b-dc4e-5c1b-a601-56b15213eba1")
 		)
-		(pin "4"
-			(uuid "769e9a87-b18d-58ed-88a8-dcf7b1abb07c")
-		)
 		(pin "5"
 			(uuid "327f1d25-942f-541a-940a-749f18a0bf9b")
+		)
+		(pin "4"
+			(uuid "769e9a87-b18d-58ed-88a8-dcf7b1abb07c")
 		)
 		(instances
 			(project "qrng-dongle"
@@ -7022,7 +7250,7 @@
 			)
 		)
 	)
-	(label "+1V2"
+	(label "VBUS"
 		(at 288.29 135.89 90)
 		(effects
 			(font
@@ -7030,7 +7258,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "9c523620-e0b1-5bd0-93cd-dd2e0b0c0703")
+		(uuid "5e477a94-f39f-59a7-a444-41fac91984c8")
 	)
 	(label "GND"
 		(at 288.29 143.51 270)
@@ -7050,8 +7278,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "0ccf5452-778e-5864-ab1b-69faa324d2b9")
-		(property "Reference" "C6"
+		(uuid "0337956a-ff85-5f26-8699-1aafd41eb7b1")
+		(property "Reference" "C22"
 			(at 290.83 138.43 0)
 			(effects
 				(font
@@ -7115,21 +7343,21 @@
 			)
 		)
 		(pin "1"
-			(uuid "4bafd47b-595c-5650-aeb7-a01669174bfa")
+			(uuid "2c9426c2-48c1-5ead-b4fb-5fe5f6e03998")
 		)
 		(pin "2"
-			(uuid "5dd5e4a0-0342-5724-8f8c-3109410d61a8")
+			(uuid "ff509f5a-a8b9-57f3-a6be-e68f869e08ab")
 		)
 		(instances
 			(project "qrng-dongle"
 				(path "/7cae9422-58cb-5c90-b081-b2ef35889067"
-					(reference "C6")
+					(reference "C22")
 					(unit 1)
 				)
 			)
 		)
 	)
-	(label "CAM_PWR_EN"
+	(label "+1V3"
 		(at 300.99 135.89 90)
 		(effects
 			(font
@@ -7137,9 +7365,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "82dae7f0-8a99-560a-9c8e-cfc2debc4e40")
+		(uuid "621bb790-aef4-5f99-9d61-1ea1a64c0e02")
 	)
-	(label "+3V3"
+	(label "GND"
 		(at 300.99 143.51 270)
 		(effects
 			(font
@@ -7147,18 +7375,18 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "4052f12a-b216-5653-adc6-05a074e685fa")
+		(uuid "ccac2fa8-3caf-5ced-ba5b-e61acd16763a")
 	)
 	(symbol
-		(lib_id "Device:R")
+		(lib_id "Device:C")
 		(at 300.99 139.7 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "f1084669-4491-5fc7-af2a-ebc2f81c5f81")
-		(property "Reference" "R3"
+		(uuid "0ccf5452-778e-5864-ab1b-69faa324d2b9")
+		(property "Reference" "C6"
 			(at 303.53 138.43 0)
 			(effects
 				(font
@@ -7167,7 +7395,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10k"
+		(property "Value" "1u"
 			(at 303.53 140.97 0)
 			(effects
 				(font
@@ -7176,7 +7404,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
 			(at 300.99 139.7 0)
 			(effects
 				(font
@@ -7203,7 +7431,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "0402WGF1002TCE"
+		(property "MPN" "CL05A105KA5NQNC"
 			(at 300.99 139.7 0)
 			(effects
 				(font
@@ -7212,8 +7440,436 @@
 				(hide yes)
 			)
 		)
-		(property "LCSC" "C25744"
+		(property "LCSC" "C52923"
 			(at 300.99 139.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "4bafd47b-595c-5650-aeb7-a01669174bfa")
+		)
+		(pin "2"
+			(uuid "5dd5e4a0-0342-5724-8f8c-3109410d61a8")
+		)
+		(instances
+			(project "qrng-dongle"
+				(path "/7cae9422-58cb-5c90-b081-b2ef35889067"
+					(reference "C6")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(label "+1V3"
+		(at 313.69 135.89 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "eb078fcc-981d-57a4-8abe-4df1f7eaf9e2")
+	)
+	(label "FB_1V3"
+		(at 313.69 143.51 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "694d46b3-d4d3-5479-850d-f000ba268815")
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 313.69 139.7 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "69325ea4-f606-5578-9c87-3cc1e3b5c41c")
+		(property "Reference" "R17"
+			(at 316.23 138.43 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "3.3k"
+			(at 316.23 140.97 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 313.69 139.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 313.69 139.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 313.69 139.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "0402WGF3301TCE"
+			(at 313.69 139.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C25890"
+			(at 313.69 139.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "0e039315-cccd-539f-90fc-4a64a12290d0")
+		)
+		(pin "2"
+			(uuid "4d566505-5b0c-55e9-875a-53e321d45e1f")
+		)
+		(instances
+			(project "qrng-dongle"
+				(path "/7cae9422-58cb-5c90-b081-b2ef35889067"
+					(reference "R17")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(label "FB_1V3"
+		(at 326.39 135.89 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "0d812da9-d2db-570f-89f7-062086cbb340")
+	)
+	(label "GND"
+		(at 326.39 143.51 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "b3666f05-7833-5040-9041-47382c4ee229")
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 326.39 139.7 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "d1ba3688-4b4a-54c8-b12d-eb335a84c891")
+		(property "Reference" "R18"
+			(at 328.93 138.43 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "5.1k"
+			(at 328.93 140.97 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 326.39 139.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 326.39 139.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 326.39 139.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "0402WGF5101TCE"
+			(at 326.39 139.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C25905"
+			(at 326.39 139.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "3a0b4108-f8c6-5424-9fbb-5182a299e457")
+		)
+		(pin "2"
+			(uuid "30308c58-9379-5fef-81a7-3ad85120f1c4")
+		)
+		(instances
+			(project "qrng-dongle"
+				(path "/7cae9422-58cb-5c90-b081-b2ef35889067"
+					(reference "R18")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(label "+1V3"
+		(at 339.09 135.89 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "3d4fd53d-e8c6-5374-87e1-48ff4f9ca03d")
+	)
+	(label "FB_1V3"
+		(at 339.09 143.51 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "4a4b6150-98dc-5511-9a3b-9ba9dd5f5661")
+	)
+	(symbol
+		(lib_id "Device:C")
+		(at 339.09 139.7 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "14336ff5-95df-5c6e-9148-942a0c3b0d86")
+		(property "Reference" "C23"
+			(at 341.63 138.43 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "10n"
+			(at 341.63 140.97 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+			(at 339.09 139.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 339.09 139.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 339.09 139.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "CL05B103KB5NNNC"
+			(at 339.09 139.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C15195"
+			(at 339.09 139.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "c7e6a521-d1cc-5407-a7bf-f691282ef108")
+		)
+		(pin "2"
+			(uuid "59459fef-c2b8-5b64-9bd0-4c9ce2d58b37")
+		)
+		(instances
+			(project "qrng-dongle"
+				(path "/7cae9422-58cb-5c90-b081-b2ef35889067"
+					(reference "C23")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(label "CAM_PWR_EN"
+		(at 351.79 135.89 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "e9141262-08b0-5718-b81c-798be377599e")
+	)
+	(label "+3V3"
+		(at 351.79 143.51 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "027689ac-ace8-50f5-83a0-3108dc969dc8")
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 351.79 139.7 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "f1084669-4491-5fc7-af2a-ebc2f81c5f81")
+		(property "Reference" "R3"
+			(at 354.33 138.43 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "10k"
+			(at 354.33 140.97 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 351.79 139.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 351.79 139.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 351.79 139.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "0402WGF1002TCE"
+			(at 351.79 139.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C25744"
+			(at 351.79 139.7 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -8875,7 +9531,7 @@
 			)
 		)
 	)
-	(text "Illumination LED: PWM -> 2-pole RC -> LED (DC, uA range); LED_HI = coarse boost"
+	(text "Illumination LED: PWM -> 2-pole RC -> NPN current sink, LED from VBUS; LED_HI low = x11 range"
 		(exclude_from_sim no)
 		(at 25.4 236.22 0)
 		(effects
@@ -8885,7 +9541,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "2c28cfee-30f8-5478-8c06-fc620d5cfde3")
+		(uuid "49da37ea-93ae-59f6-9a72-e1d7657fea05")
 	)
 	(label "LED_PWM"
 		(at 31.75 262.89 90)
@@ -9316,54 +9972,62 @@
 		)
 	)
 	(label "LED_F2"
-		(at 82.55 262.89 90)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "944874f6-3767-52df-a17d-dd2375792c97")
-	)
-	(label "LED_A"
-		(at 82.55 270.51 270)
+		(at 101.6 264.16 180)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
 			(justify right bottom)
 		)
-		(uuid "57ec5dc1-72e5-5071-bb76-b4ff8a6cd72d")
+		(uuid "6d082094-e267-5022-8df1-d0e07e9a269a")
+	)
+	(label "LED_K"
+		(at 109.22 259.08 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "159b3f5f-9fc4-5e39-8dd0-0be0c084209d")
+	)
+	(label "LED_E"
+		(at 109.22 269.24 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "499bd2bc-7b2b-5607-b1ad-326dee85578a")
 	)
 	(symbol
-		(lib_id "Device:R")
-		(at 82.55 266.7 0)
+		(lib_id "Transistor_BJT:MMBT3904")
+		(at 106.68 264.16 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "0717c6bb-d8af-590d-a9da-4caa1f887a50")
-		(property "Reference" "R14"
-			(at 85.09 265.43 0)
+		(uuid "d0fbacba-0115-5329-8716-7f6c08ff2d1e")
+		(property "Reference" "Q1"
+			(at 106.68 251.46 0)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
 			)
 		)
-		(property "Value" "1k"
-			(at 85.09 267.97 0)
+		(property "Value" "MMBT3904"
+			(at 106.68 254 0)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
 			)
 		)
-		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-			(at 82.55 266.7 0)
+		(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+			(at 106.68 264.16 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -9372,7 +10036,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 82.55 266.7 0)
+			(at 106.68 264.16 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -9381,7 +10045,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 82.55 266.7 0)
+			(at 106.68 264.16 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -9389,8 +10053,8 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "0402WGF1001TCE"
-			(at 82.55 266.7 0)
+		(property "MPN" "MMBT3904"
+			(at 106.68 264.16 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -9398,8 +10062,118 @@
 				(hide yes)
 			)
 		)
-		(property "LCSC" "C11702"
-			(at 82.55 266.7 0)
+		(property "LCSC" "C20526"
+			(at 106.68 264.16 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "4579422d-30cb-540b-8492-2d495f60ea21")
+		)
+		(pin "3"
+			(uuid "33066986-9bd6-5d3d-9a5e-83757b4b9a44")
+		)
+		(pin "2"
+			(uuid "5803bae4-9ceb-546f-935a-24852801628c")
+		)
+		(instances
+			(project "qrng-dongle"
+				(path "/7cae9422-58cb-5c90-b081-b2ef35889067"
+					(reference "Q1")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(label "LED_E"
+		(at 120.65 262.89 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "3b4e9a2b-8943-5556-86c6-fc1624be68a4")
+	)
+	(label "GND"
+		(at 120.65 270.51 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "4a5acaaf-461e-5421-b125-78ed5aa1110a")
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 120.65 266.7 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "0717c6bb-d8af-590d-a9da-4caa1f887a50")
+		(property "Reference" "R14"
+			(at 123.19 265.43 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "10k"
+			(at 123.19 267.97 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 120.65 266.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 120.65 266.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 120.65 266.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "0402WGF1002TCE"
+			(at 120.65 266.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C25744"
+			(at 120.65 266.7 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -9422,29 +10196,29 @@
 			)
 		)
 	)
-	(label "LED_HI"
-		(at 95.25 262.89 90)
+	(label "LED_E"
+		(at 133.35 262.89 90)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
 			(justify left bottom)
 		)
-		(uuid "1320bf32-2e42-5e2c-ac4a-b715b324ddc9")
+		(uuid "85ea3fc4-51cb-5b3b-adca-6608c88b48e1")
 	)
-	(label "LED_A"
-		(at 95.25 270.51 270)
+	(label "LED_HI"
+		(at 133.35 270.51 270)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
 			(justify right bottom)
 		)
-		(uuid "8b69ee44-7279-5ea3-bdcc-f8e98724793f")
+		(uuid "ab2adbd6-5bac-5725-91d3-782fb64c3b4c")
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 95.25 266.7 0)
+		(at 133.35 266.7 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -9452,7 +10226,7 @@
 		(dnp no)
 		(uuid "018dbc98-9944-53b4-ab55-1eeca6948765")
 		(property "Reference" "R15"
-			(at 97.79 265.43 0)
+			(at 135.89 265.43 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -9460,8 +10234,8 @@
 				(justify left)
 			)
 		)
-		(property "Value" "3.3k"
-			(at 97.79 267.97 0)
+		(property "Value" "1k"
+			(at 135.89 267.97 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -9470,7 +10244,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-			(at 95.25 266.7 0)
+			(at 133.35 266.7 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -9479,7 +10253,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 95.25 266.7 0)
+			(at 133.35 266.7 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -9488,7 +10262,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 95.25 266.7 0)
+			(at 133.35 266.7 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -9496,8 +10270,8 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "0402WGF3301TCE"
-			(at 95.25 266.7 0)
+		(property "MPN" "0402WGF1001TCE"
+			(at 133.35 266.7 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -9505,8 +10279,8 @@
 				(hide yes)
 			)
 		)
-		(property "LCSC" "C25890"
-			(at 95.25 266.7 0)
+		(property "LCSC" "C11702"
+			(at 133.35 266.7 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -9529,29 +10303,29 @@
 			)
 		)
 	)
-	(label "GND"
-		(at 127 259.08 180)
+	(label "LED_K"
+		(at 165.1 259.08 180)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
 			(justify right bottom)
 		)
-		(uuid "04af60b8-c434-5839-bd59-71da7f8c1e64")
+		(uuid "f54e2f50-a0cd-50a7-8b1d-0f09b325fc75")
 	)
-	(label "LED_A"
-		(at 134.62 259.08 0)
+	(label "VBUS"
+		(at 172.72 259.08 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
 			(justify left bottom)
 		)
-		(uuid "116f031d-5419-51a8-a760-4f2a29e07f2c")
+		(uuid "cc776ac0-96ae-501e-8439-32c7c5173d4d")
 	)
 	(symbol
 		(lib_id "Device:LED")
-		(at 130.81 259.08 0)
+		(at 168.91 259.08 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -9559,7 +10333,7 @@
 		(dnp no)
 		(uuid "bc429127-80d6-56eb-a5c7-02ed284bb20c")
 		(property "Reference" "D1"
-			(at 130.81 251.46 0)
+			(at 168.91 251.46 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -9567,7 +10341,7 @@
 			)
 		)
 		(property "Value" "WHITE"
-			(at 130.81 254 0)
+			(at 168.91 254 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -9575,7 +10349,7 @@
 			)
 		)
 		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
-			(at 130.81 259.08 0)
+			(at 168.91 259.08 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -9584,7 +10358,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 130.81 259.08 0)
+			(at 168.91 259.08 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -9593,7 +10367,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 130.81 259.08 0)
+			(at 168.91 259.08 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -9602,7 +10376,7 @@
 			)
 		)
 		(property "MPN" "KT-0603W"
-			(at 130.81 259.08 0)
+			(at 168.91 259.08 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -9611,7 +10385,7 @@
 			)
 		)
 		(property "LCSC" "C2290"
-			(at 130.81 259.08 0)
+			(at 168.91 259.08 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -11819,7 +12593,7 @@
 		)
 		(uuid "1d4c300a-e392-54d7-a916-099bb879522b")
 	)
-	(label "+1V2"
+	(label "+1V3"
 		(at 457.2 78.74 180)
 		(effects
 			(font
@@ -11827,7 +12601,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "2827d67e-4fb5-51b8-959b-dabd7053f3b0")
+		(uuid "73f17a39-a336-5b2d-8a97-dc40236142ac")
 	)
 	(label "DVP_HREF"
 		(at 457.2 81.28 180)
@@ -12822,7 +13596,7 @@
 			)
 		)
 	)
-	(label "+1V2"
+	(label "+1V3"
 		(at 562.61 46.99 90)
 		(effects
 			(font
@@ -12830,7 +13604,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "01e1e07e-fa59-5dc8-b38d-990c31852a01")
+		(uuid "9fcbdbda-5aa7-5f45-bcef-1dd98d295be5")
 	)
 	(label "GND"
 		(at 562.61 54.61 270)
@@ -13252,7 +14026,7 @@
 		(at 457.2 101.6)
 		(uuid "d474eefe-950b-5eea-9011-a820ab648c40")
 	)
-	(text "Notes\n1. DVP: sensor Y[9:0] -> DVP_D[9:0] (RAW10). DVP_D5 is on PB3: with DVPEN+USBHSEN set the\n   CH32V307 moves D5 from PB6 to PB3 automatically (datasheet note 8, lots with 5th-from-last\n   lot digit > 1).\n2. XCLK from PA8 (MCO or TIM1_CH1, 12/24 MHz). SCCB on I2C2 (PB10/PB11).\n3. USB 2.0 high speed on PB6/PB7 (internal PHY, no series resistors). HSE 8 MHz is the\n   USBHS PLL reference.\n4. Programming: WCH-LinkE on TP3/TP4 (SWDIO/SWCLK). BOOT0 button -> ROM bootloader.\n5. J2 is bottom-contact; the module lies lens-up with the flex straight. Connector pad n\n   carries module pin 25-n. CHECK against the actual module before ordering.\n6. LED D1 current = (V(LED_F2) - Vf)/1k, set by TIM3_CH3 PWM duty; servo on mean pixel value."
+	(text "Notes\n1. DVP: sensor Y[9:0] -> DVP_D[9:0] (RAW10). DVP_D5 is on PB3: with DVPEN+USBHSEN set the\n   CH32V307 moves D5 from PB6 to PB3 automatically (datasheet note 8, lots with 5th-from-last\n   lot digit > 1).\n2. XCLK from PA8 (MCO or TIM1_CH1, 12/24 MHz). SCCB on I2C2 (PB10/PB11).\n3. USB 2.0 high speed on PB6/PB7 (internal PHY, no series resistors). HSE 8 MHz is the\n   USBHS PLL reference.\n4. Programming: WCH-LinkE on TP3/TP4 (SWDIO/SWCLK), or the ROM USB loader on PB6/PB7 (WCH EVT\n   manual V1.9 section 5): hold BOOT (BOOT0 high, BOOT1 low) while plugging in.\n5. J2 is bottom-contact; the module lies lens-up with the flex straight. Connector pad n\n   carries module pin 25-n. CHECK against the actual module before ordering.\n6. LED D1 current = (V(LED_F2) - Vbe(Q1)) / R14 (10k; R14 || R15 = 909 R when LED_HI is driven low),\n   V(LED_F2) = 3.3 V x TIM3_CH3 duty; servo on mean pixel value. Never drive LED_HI as a PWM.\n7. U3/U4 take VBUS; their enables are pulled up to +3V3, so DOVDD (3.3 V) is up before AVDD/DVDD.\n   DVDD = 0.8 V x (1 + R17/R18) = 1.32 V (OV2640 v2.2: 1.24..1.36 V)."
 		(exclude_from_sim no)
 		(at 330.2 228.6 0)
 		(effects

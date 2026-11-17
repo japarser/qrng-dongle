@@ -1,0 +1,17 @@
+CPL rotation corrections applied by gen/gen_fab.py (KiCad angle + offset, mod 360).
+All other parts are unpolarised 0402/0603 R and C: KiCad angle unchanged.
+CONFIRM EVERY LINE IN JLCPCB'S PLACEMENT PREVIEW: the preview is the final arbiter.
+
+Ref  Footprint                                   KiCad  offset   CPL  confidence | source
+D1   LED_0603_1608Metric                            90      +0    90  medium (no entry in either table; KiCad pad 1 = cathode on the left) | no correction
+D2   LED_0603_1608Metric                             0      +0     0  medium (no entry in either table; KiCad pad 1 = cathode on the left) | no correction
+J1   USB_C_Receptacle_HRO_TYPE-C-31-M-12           270    +180    90  medium (one table, entry is for this exact footprint) | [M] +180
+J2   Jushuo_AFC07-S24FCA-00_1x24-1MP_P0.50_Horizontal     90      +0    90  low (no entry in either table) | no correction
+Q1   SOT-23                                          0    +180   180  medium (tables disagree: [B] +180, [M] -90; see reasoning in gen_fab.py) | [B] ^SOT-23 +180
+SW1  SW_Push_1P1T_XKB_TS-1187A                       0      +0     0  n/a electrically (symmetric under 180); a 90 error would show | no correction
+U1   LQFP-100_14x14mm_P0.5mm                        90    +270     0  high (both tables agree) | [B],[M] ^LQFP- +270
+U2   SOT-23-5                                        0    +180   180  medium (tables disagree: [B] +180, [M] -90; see reasoning in gen_fab.py) | [B] ^SOT-23 +180
+U3   SOT-23-5                                        0    +180   180  medium (tables disagree: [B] +180, [M] -90; see reasoning in gen_fab.py) | [B] ^SOT-23 +180
+U4   SOT-23-5                                        0    +180   180  medium (tables disagree: [B] +180, [M] -90; see reasoning in gen_fab.py) | [B] ^SOT-23 +180
+U5   SOT-23-6                                      180    +180     0  medium (tables disagree: [B] +180, [M] -90; see reasoning in gen_fab.py) | [B] ^SOT-23 +180
+Y1   Crystal_SMD_3225-4Pin_3.2x2.5mm                 0      +0     0  n/a electrically (pads 1/3 crystal, 2/4 GND: symmetric under 180); a 90 error would show | no correction

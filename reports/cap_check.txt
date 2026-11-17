@@ -4,10 +4,10 @@ ok   H2 NPTH 2.20 mm at (69.200, 2.800), MountingHole_2.2mm_M2, excluded from BO
 ok   H3 NPTH 2.20 mm at (52.500, 23.200), MountingHole_2.2mm_M2, excluded from BOM and position file
 ok   H4 NPTH 2.20 mm at (69.200, 23.200), MountingHole_2.2mm_M2, excluded from BOM and position file
 ok   zone fill (F/In1/In2: r < 1.6 mm, B: r < 2.5 mm of a hole centre): none
-ok   F.Cu: nearest track/via/pad copper is 1.76 mm from a hole centre = 0.66 mm from the hole wall (required >= 1.60 / 0.50)
-ok   In1.Cu: nearest track/via/pad copper is 3.32 mm from a hole centre = 2.22 mm from the hole wall (required >= 1.60 / 0.50)
-ok   In2.Cu: nearest track/via/pad copper is 3.32 mm from a hole centre = 2.22 mm from the hole wall (required >= 1.60 / 0.50)
-ok   B.Cu: nearest track/via/pad copper is 2.65 mm from a hole centre = 1.55 mm from the hole wall (required >= 2.50 / 1.40)
+ok   F.Cu: nearest track/via/pad copper is 1.80 mm from a hole centre = 0.70 mm from the hole wall (required >= 1.60 / 0.50)
+ok   In1.Cu: nearest track/via/pad copper is 2.93 mm from a hole centre = 1.83 mm from the hole wall (required >= 1.60 / 0.50)
+ok   In2.Cu: nearest track/via/pad copper is 1.90 mm from a hole centre = 0.80 mm from the hole wall (required >= 1.60 / 0.50)
+ok   B.Cu: nearest track/via/pad copper is 2.72 mm from a hole centre = 1.62 mm from the hole wall (required >= 2.50 / 1.40)
 ok   pads on the back under a screw head (r < 2.5): none
 ok   pads on top under a boss (r < 2.8): none
 ok   vias under a boss / screw head (r < 2.8): none

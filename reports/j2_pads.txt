@@ -13,7 +13,7 @@ J2 Jushuo_AFC07-S24FCA-00_1x24-1MP_P0.50_Horizontal rot 90.0
   12  x= 43.90 y= 13.25  /XCLK
   13  x= 43.90 y= 12.75  /DVP_D9
   14  x= 43.90 y= 12.25  /+3V3
-  15  x= 43.90 y= 11.75  /+1V2
+  15  x= 43.90 y= 11.75  /+1V3
   16  x= 43.90 y= 11.25  /DVP_HREF
   17  x= 43.90 y= 10.75  /CAM_PWDN
   18  x= 43.90 y= 10.25  /DVP_VSYNC

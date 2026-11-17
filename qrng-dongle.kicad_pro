@@ -303,7 +303,7 @@
       },
       {
         "netclass": "Power",
-        "pattern": "/+1V2"
+        "pattern": "/+1V3"
       },
       {
         "netclass": "Power",

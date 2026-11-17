@@ -1,0 +1,31 @@
+ok   In1.Cu zone GND_PLANE is on net /GND
+ok   /USB_DP: 0 unlocked (autorouted) items; 16 locked segments, 2 locked vias
+ok   /USB_DP: track widths [0.2]
+ok   /USB_DP: dangling track ends: none
+ok   /USB_DP: pads without a hand-placed track end: none
+ok   /USB_DP: through path J1.B6 -> U1.93 exists
+ok   /USB_DP: J1.B6 reachable over hand-placed copper
+ok   /USB_DP: J1.A6 reachable over hand-placed copper
+ok   /USB_DP: U5.6 reachable over hand-placed copper
+ok   /USB_DP: U5.1 reachable over hand-placed copper
+ok   /USB_DP: U1.93 reachable over hand-placed copper
+ok   /USB_DP: F.Cu sample points (every 0.1 mm, 155) not over In1 GND copper, away from own vias: none
+ok   /USB_DP: F.Cu segments under the USB-C shell (x < 6.25): 0
+info /USB_DP: total copper 16.87 mm (B.Cu 1.92, F.Cu 14.95); through path 12.86 mm; stub to the second connector pad 4.02 mm
+ok   /USB_DM: 0 unlocked (autorouted) items; 12 locked segments, 2 locked vias
+ok   /USB_DM: track widths [0.2]
+ok   /USB_DM: dangling track ends: none
+ok   /USB_DM: pads without a hand-placed track end: none
+ok   /USB_DM: through path J1.B7 -> U1.92 exists
+ok   /USB_DM: J1.B7 reachable over hand-placed copper
+ok   /USB_DM: J1.A7 reachable over hand-placed copper
+ok   /USB_DM: U5.4 reachable over hand-placed copper
+ok   /USB_DM: U5.3 reachable over hand-placed copper
+ok   /USB_DM: U1.92 reachable over hand-placed copper
+ok   /USB_DM: F.Cu sample points (every 0.1 mm, 161) not over In1 GND copper, away from own vias: none
+ok   /USB_DM: F.Cu segments under the USB-C shell (x < 6.25): 0
+info /USB_DM: total copper 17.20 mm (B.Cu 1.42, F.Cu 15.78); through path 12.98 mm; stub to the second connector pad 4.22 mm
+ok   total copper length mismatch D+ vs D-: 0.33 mm (limit 1.0)
+ok   through-path length mismatch D+ vs D-: 0.12 mm (limit 1.0)
+ok   F.Cu tracks of any net under the USB-C shell (x < 6.25, y 8..18): none
+RESULT: PASS
