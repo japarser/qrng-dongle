@@ -117,9 +117,18 @@ impl Status {
 
 /// Frame mean the loop steers to: the middle of `TARGET`.
 const AIM: u32 = (TARGET.start + TARGET.end) / 2;
-/// Frames ignored after a change. A row's exposure can reach back almost a
-/// whole frame, so the first frame after a change mixes old and new light.
-const SETTLE_FRAMES: u8 = 2;
+/// Frame means that count as on target once the loop has got there. Wider
+/// than `TARGET`, so frame-to-frame variation at the edge of `TARGET` does
+/// not set the loop off again; still inside `entropy::ROW_MEAN`.
+const HOLD: core::ops::Range<u32> = 330..690;
+/// Part of the frame mean that light does not explain (the sensor's black
+/// level at maximum gain, measured at roughly 50 to 150 depending on the
+/// exposure). Taken off before scaling; a low figure, so the loop
+/// under-corrects rather than overshoots.
+const BLACK: u32 = 48;
+/// Exposures up to this many rows reach back less than half a frame, so only
+/// the frame in progress when a change is made mixes old and new light.
+const SHORT_EXPOSURE_ROWS: u16 = 600;
 /// Largest correction in one step, as a factor either way. A clipped frame
 /// only says "too bright by at least some factor", so it gets this factor.
 const MAX_FACTOR: u32 = 8;
@@ -154,7 +163,7 @@ impl<'d> Illumination<'d> {
             auto: true,
             current: 0,
             exposure_rows: INITIAL_EXPOSURE_ROWS,
-            settling: SETTLE_FRAMES,
+            settling: 1,
             status: Status::Idle,
         };
         this.set_current(this.fine_span() / 2);
@@ -179,6 +188,15 @@ impl<'d> Illumination<'d> {
     /// Smallest current worth setting: below it the LED is switched off.
     fn min_current(&self) -> u32 {
         (self.fine_span() / 64).max(1)
+    }
+
+    /// Frames to ignore after a change made now.
+    fn settle_frames(&self) -> u8 {
+        if self.exposure_rows <= SHORT_EXPOSURE_ROWS {
+            1
+        } else {
+            2
+        }
     }
 
     fn set_current(&mut self, current: u32) {
@@ -222,7 +240,7 @@ impl<'d> Illumination<'d> {
 
     pub fn set_auto(&mut self) {
         self.auto = true;
-        self.settling = SETTLE_FRAMES;
+        self.settling = self.settle_frames();
         self.set_current(self.fine_span() / 2);
     }
 
@@ -237,7 +255,8 @@ impl<'d> Illumination<'d> {
             self.settling -= 1;
             return None;
         }
-        if TARGET.contains(&mean) {
+        let wanted = if self.status == Status::InTarget { HOLD } else { TARGET };
+        if wanted.contains(&mean) {
             self.status = Status::InTarget;
             return None;
         }
@@ -245,10 +264,13 @@ impl<'d> Illumination<'d> {
         // light wanted / light now, as a fraction, limited to MAX_FACTOR
         let (num, den) = if mean >= CLIPPED {
             (1, MAX_FACTOR)
-        } else if mean * MAX_FACTOR < AIM {
-            (MAX_FACTOR, 1)
         } else {
-            (AIM, mean)
+            let (aim, lit) = (AIM - BLACK, mean.saturating_sub(BLACK));
+            if lit * MAX_FACTOR < aim {
+                (MAX_FACTOR, 1)
+            } else {
+                (aim, lit)
+            }
         };
         let scale = |value: u32| (value as u64 * num as u64 / den as u64) as u32;
         let brighter = num > den;
@@ -288,7 +310,7 @@ impl<'d> Illumination<'d> {
         }
 
         self.status = Status::Seeking;
-        self.settling = SETTLE_FRAMES;
+        self.settling = self.settle_frames();
         (self.exposure_rows != old_exposure).then_some(self.exposure_rows)
     }
 }
