@@ -1,9 +1,7 @@
 //! Illumination LED and the loop that holds the image at mid-scale.
 //!
-//! The loop's fine control is the LED current. Its coarse control is the
-//! sensor's exposure time: halved when the image is too bright with the LED
-//! off (light from outside), doubled when it is too dark with the LED at
-//! maximum.
+//! The loop is proportional (see `Illumination`): its first control is the
+//! LED current, its second the sensor's exposure time.
 //!
 //! Hardware: TIM3_CH3 (PB0) PWM -> two-pole RC filter -> base of an NPN
 //! current sink, so the LED current follows the duty cycle (above the
@@ -90,20 +88,14 @@ impl<'d> Led<'d> {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Direction {
-    Up,
-    Down,
-}
-
 /// Where the servo stands.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Status {
     /// no frame seen yet, or the LED is under manual control
     Idle,
-    /// the last frame mean was inside `TARGET`
+    /// the last settled frame mean was inside `TARGET`
     InTarget,
-    /// adjusting the LED
+    /// a correction was made; waiting for it to show in the image
     Seeking,
     /// too dark with the LED and the exposure at their maximum
     TooDark,
@@ -123,39 +115,85 @@ impl Status {
     }
 }
 
+/// Frame mean the loop steers to: the middle of `TARGET`.
+const AIM: u32 = (TARGET.start + TARGET.end) / 2;
+/// Frames ignored after a change. A row's exposure can reach back almost a
+/// whole frame, so the first frame after a change mixes old and new light.
+const SETTLE_FRAMES: u8 = 2;
+/// Largest correction in one step, as a factor either way. A clipped frame
+/// only says "too bright by at least some factor", so it gets this factor.
+const MAX_FACTOR: u32 = 8;
+/// Means at or above this are treated as clipped.
+const CLIPPED: u32 = 1000;
+/// High range current / fine range current at the same duty.
+const HIGH_RANGE_GAIN: u32 = 11;
+
 /// The LED with its control loop.
 ///
-/// The loop does not know how much light a duty step gives (that depends on
-/// the cap), so it only uses the sign of the error: it steps the duty towards
-/// the target, lengthens the step while the sign stays the same and halves it
-/// when the sign flips.
+/// The image brightness is close to proportional to LED current x exposure
+/// time, so the loop is proportional: after a settled frame it scales the
+/// light by `AIM / mean`. It changes the LED current first and the exposure
+/// only when the LED runs out of range: longer when the LED is at maximum,
+/// shorter when the image is too bright with the LED off (outside light).
 pub struct Illumination<'d> {
     led: Led<'d>,
     auto: bool,
-    step: u32,
-    last: Option<Direction>,
-    status: Status,
+    /// LED current in units of fine-range duty counts above the threshold
+    /// duty; the high range multiplies by `HIGH_RANGE_GAIN`
+    current: u32,
     exposure_rows: u16,
+    /// frames still to ignore
+    settling: u8,
+    status: Status,
 }
 
 impl<'d> Illumination<'d> {
-    pub fn new(mut led: Led<'d>) -> Self {
-        let max = led.max_duty();
-        // start just above the current sink's threshold
-        led.set(Range::Fine, max / 4);
-        Self {
+    pub fn new(led: Led<'d>) -> Self {
+        let mut this = Self {
             led,
             auto: true,
-            step: max / 16,
-            last: None,
-            status: Status::Idle,
+            current: 0,
             exposure_rows: INITIAL_EXPOSURE_ROWS,
-        }
+            settling: SETTLE_FRAMES,
+            status: Status::Idle,
+        };
+        this.set_current(this.fine_span() / 2);
+        this
     }
 
-    /// The exposure the sensor should have, in rows.
-    pub fn exposure_rows(&self) -> u16 {
-        self.exposure_rows
+    /// Duty below which the filtered voltage is under the current sink's
+    /// threshold (about 0.65 V of 3.3 V) and the LED is off.
+    fn threshold_duty(&self) -> u32 {
+        self.led.max_duty() / 5
+    }
+
+    /// Current units the fine range covers.
+    fn fine_span(&self) -> u32 {
+        self.led.max_duty() - self.threshold_duty()
+    }
+
+    fn max_current(&self) -> u32 {
+        self.fine_span() * HIGH_RANGE_GAIN
+    }
+
+    /// Smallest current worth setting: below it the LED is switched off.
+    fn min_current(&self) -> u32 {
+        (self.fine_span() / 64).max(1)
+    }
+
+    fn set_current(&mut self, current: u32) {
+        let current = current.min(self.max_current());
+        let threshold = self.threshold_duty();
+        if current < self.min_current() {
+            self.current = 0;
+            self.led.set(Range::Fine, 0);
+        } else if current <= self.fine_span() {
+            self.current = current;
+            self.led.set(Range::Fine, threshold + current);
+        } else {
+            self.current = current;
+            self.led.set(Range::High, threshold + current / HIGH_RANGE_GAIN);
+        }
     }
 
     pub fn led(&self) -> &Led<'d> {
@@ -170,6 +208,11 @@ impl<'d> Illumination<'d> {
         self.auto
     }
 
+    /// The exposure the sensor should have, in rows.
+    pub fn exposure_rows(&self) -> u16 {
+        self.exposure_rows
+    }
+
     /// Take the LED away from the loop.
     pub fn set_manual(&mut self, range: Range, duty: u32) {
         self.auto = false;
@@ -179,8 +222,8 @@ impl<'d> Illumination<'d> {
 
     pub fn set_auto(&mut self) {
         self.auto = true;
-        self.last = None;
-        self.step = self.led.max_duty() / 16;
+        self.settling = SETTLE_FRAMES;
+        self.set_current(self.fine_span() / 2);
     }
 
     /// Feed the mean of a completed frame. Returns the new exposure when the
@@ -190,62 +233,62 @@ impl<'d> Illumination<'d> {
         if !self.auto {
             return None;
         }
-        let direction = if mean < TARGET.start {
-            Direction::Up
-        } else if mean >= TARGET.end {
-            Direction::Down
-        } else {
-            self.status = Status::InTarget;
-            self.last = None;
+        if self.settling > 0 {
+            self.settling -= 1;
             return None;
-        };
-
-        let max = self.led.max_duty();
-        // below this duty the filtered voltage is under the transistor's
-        // threshold and the LED is off
-        let dark_duty = max / 5;
-        let min_step = (max / 2048).max(1);
-        self.step = match self.last {
-            Some(last) if last != direction => (self.step / 2).max(min_step),
-            Some(_) => (self.step + self.step / 2).min(max / 8),
-            None => self.step,
-        };
-        self.last = Some(direction);
-        self.status = Status::Seeking;
-
-        let (range, duty) = (self.led.range(), self.led.duty());
-        match (direction, range) {
-            (Direction::Up, Range::Fine) if duty == max => {
-                // same current in the high range: (duty - 0.2) / 11 + 0.2
-                self.led.set(Range::High, dark_duty + (max - dark_duty) / 11);
-                self.step = max / 16;
-            }
-            (Direction::Up, Range::High) if duty == max => {
-                if self.exposure_rows == *EXPOSURE_ROWS.end() {
-                    self.status = Status::TooDark;
-                    return None;
-                }
-                self.exposure_rows = self.exposure_rows.saturating_mul(2).min(*EXPOSURE_ROWS.end());
-                self.last = None;
-                return Some(self.exposure_rows);
-            }
-            (Direction::Up, _) => self.led.set(range, duty.saturating_add(self.step)),
-            (Direction::Down, Range::High) if duty <= dark_duty => {
-                self.led.set(Range::Fine, max);
-                self.step = max / 16;
-            }
-            (Direction::Down, Range::Fine) if duty <= dark_duty => {
-                self.led.set(Range::Fine, 0);
-                if self.exposure_rows == *EXPOSURE_ROWS.start() {
-                    self.status = Status::TooBright;
-                    return None;
-                }
-                self.exposure_rows = (self.exposure_rows / 2).max(*EXPOSURE_ROWS.start());
-                self.last = None;
-                return Some(self.exposure_rows);
-            }
-            (Direction::Down, _) => self.led.set(range, duty.saturating_sub(self.step).max(dark_duty)),
         }
-        None
+        if TARGET.contains(&mean) {
+            self.status = Status::InTarget;
+            return None;
+        }
+
+        // light wanted / light now, as a fraction, limited to MAX_FACTOR
+        let (num, den) = if mean >= CLIPPED {
+            (1, MAX_FACTOR)
+        } else if mean * MAX_FACTOR < AIM {
+            (MAX_FACTOR, 1)
+        } else {
+            (AIM, mean)
+        };
+        let scale = |value: u32| (value as u64 * num as u64 / den as u64) as u32;
+        let brighter = num > den;
+        let (min_rows, max_rows) = (*EXPOSURE_ROWS.start(), *EXPOSURE_ROWS.end());
+        let old_exposure = self.exposure_rows;
+
+        if brighter {
+            if self.current == 0 {
+                // nothing to scale from: probe with a small current
+                self.set_current(self.min_current() * 4);
+            } else if self.current < self.max_current() {
+                let wanted = scale(self.current).max(self.current + 1);
+                let max = self.max_current();
+                self.set_current(wanted);
+                if wanted > max {
+                    // the LED cannot give all of it: the rest from exposure
+                    let rows = self.exposure_rows as u64 * wanted as u64 / max as u64;
+                    self.exposure_rows = rows.min(max_rows as u64) as u16;
+                }
+            } else if self.exposure_rows < max_rows {
+                self.exposure_rows = scale(self.exposure_rows as u32)
+                    .max(self.exposure_rows as u32 + 1)
+                    .min(max_rows as u32) as u16;
+            } else {
+                self.status = Status::TooDark;
+                return None;
+            }
+        } else if self.current > 0 {
+            // may switch the LED off, if the result is under min_current
+            self.set_current(scale(self.current));
+        } else if self.exposure_rows > min_rows {
+            // LED off and still too bright: outside light
+            self.exposure_rows = scale(self.exposure_rows as u32).max(min_rows as u32) as u16;
+        } else {
+            self.status = Status::TooBright;
+            return None;
+        }
+
+        self.status = Status::Seeking;
+        self.settling = SETTLE_FRAMES;
+        (self.exposure_rows != old_exposure).then_some(self.exposure_rows)
     }
 }
