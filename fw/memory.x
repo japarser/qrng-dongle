@@ -1,0 +1,17 @@
+/* CH32V307VCT6 with the USER option byte's SRAM_CODE_MODE = 00:
+   192 KB of code + 128 KB of RAM (set with host/ch32-ram128).
+   The factory setting is 256 KB + 64 KB; this image does not run there. */
+MEMORY
+{
+    CODE   (rx)  : ORIGIN = 0x00000000, LENGTH =  192K
+    RAM    (rwx) : ORIGIN = 0x20000000, LENGTH =  128K
+}
+
+REGION_ALIAS("FLASH", CODE);
+
+REGION_ALIAS("REGION_TEXT", CODE);
+REGION_ALIAS("REGION_RODATA", CODE);
+REGION_ALIAS("REGION_DATA", RAM);
+REGION_ALIAS("REGION_BSS", RAM);
+REGION_ALIAS("REGION_HEAP", RAM);
+REGION_ALIAS("REGION_STACK", RAM);
