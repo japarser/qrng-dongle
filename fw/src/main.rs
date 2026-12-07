@@ -1,4 +1,4 @@
-//! QRNG dongle bring-up firmware: a USB CDC-ACM console that drives the
+//! QRNG dongle bring-up firmware: a USB console (a vendor interface, see below) that drives the
 //! camera (power lines, SCCB, DVP capture) under host control.
 //!
 //! Protocol: one text command per line, numbers in hex. The reply is zero or
@@ -7,6 +7,12 @@
 //!
 //! From power-up the firmware harvests entropy from the camera into a pool
 //! (see `entropy.rs`); `e` drains it.
+//!
+//! A second, vendor-class interface has one bulk IN endpoint that hands out
+//! pool bytes with no protocol at all, in packets of at most 64 bytes. That
+//! is what the Linux `chaoskey` driver expects (drivers/usb/misc/chaoskey.c:
+//! it reads 64 bytes at a time from the first bulk IN endpoint of the
+//! interface it is bound to), which makes the dongle a kernel hwrng source.
 
 #![no_std]
 #![no_main]
@@ -18,7 +24,7 @@ mod illum;
 mod ov2640_init;
 mod sensor;
 
-use core::cell::RefCell;
+use core::cell::{Cell, RefCell};
 use core::fmt::Write as _;
 use core::sync::atomic::Ordering;
 
@@ -26,10 +32,10 @@ use ch32_hal as hal;
 use console::{Command, LedCommand, Reply, Width};
 use dvp::{CaptureConfig, Dvp};
 use embassy_executor::Spawner;
-use embassy_futures::join::join4;
+use embassy_futures::join::join5;
 use embassy_time::{Duration, Timer};
-use embassy_usb::class::cdc_acm::device::{CdcAcmClass, Config as CdcAcmConfig, State};
-use embassy_usb::driver::EndpointError;
+use embassy_usb::descriptor::EndpointInterval;
+use embassy_usb::driver::{Endpoint as _, EndpointError, EndpointIn, EndpointOut as _};
 use embassy_usb::{Builder, UsbDeviceSpeed};
 use hal::gpio::{Level, Output, Speed};
 use hal::i2c::I2c;
@@ -49,6 +55,22 @@ bind_interrupts!(struct Irq {
 const VERSION: &str = concat!("qrng-fw ", env!("CARGO_PKG_VERSION"), " harvester");
 
 use sensor::SCCB_ADDR;
+
+/// The USB ID of the Altus Metrum ChaosKey (OpenMoko vendor ID), a product
+/// no longer made. Used so that Linux binds its `chaoskey` driver, which
+/// matches on this ID and nothing else, without any set-up on the host. The
+/// manufacturer and product strings say what the device really is.
+const USB_VENDOR_ID: u16 = 0x1d50;
+const USB_PRODUCT_ID: u16 = 0x60c6;
+const USB_CLASS_VENDOR: u8 = 0xff;
+/// Interface subclass of the console (the entropy stream has 0); the host
+/// tools find the console by it.
+const CONSOLE_SUBCLASS: u8 = 1;
+/// Largest packet in either direction on the console.
+const CONSOLE_PACKET_BYTES: u16 = 512;
+/// Packet size on the entropy stream endpoint: the chaoskey driver's read
+/// size (`CHAOSKEY_BUF_LEN`). A longer packet would overflow its buffer.
+const STREAM_PACKET_BYTES: usize = 64;
 
 /// Camera control lines, in terms of what they do rather than pin levels.
 pub struct CamLines<'d> {
@@ -72,8 +94,8 @@ impl CamLines<'_> {
 enum After {
     Nothing,
     Dump { offset: usize, len: usize },
-    /// `len` bytes from the entropy pool, which holds at least that many
-    Entropy { len: usize },
+    /// up to `max_bytes` from the entropy pool
+    Entropy { max_bytes: u16 },
     Reset,
     Bootloader,
 }
@@ -116,13 +138,13 @@ async fn main(_spawner: Spawner) {
         dvp.start_harvest();
     }
 
+    // EP0, the entropy stream, the console's two
     let mut ep_buffers: [EndpointDataBuffer512; 4] = core::array::from_fn(|_| EndpointDataBuffer512::default());
     let driver = Driver::new(p.USBHS, Irq, p.PB7, p.PB6, &mut ep_buffers);
 
-    // 1209:0001 is the pid.codes test ID
-    let mut usb_config = embassy_usb::Config::new(0x1209, 0x0001);
+    let mut usb_config = embassy_usb::Config::new(USB_VENDOR_ID, USB_PRODUCT_ID);
     usb_config.manufacturer = Some("qrng-dongle");
-    usb_config.product = Some("QRNG dongle bring-up console");
+    usb_config.product = Some("QRNG dongle");
     usb_config.serial_number = Some("0001");
     usb_config.max_speed = UsbDeviceSpeed::High;
 
@@ -130,7 +152,6 @@ async fn main(_spawner: Spawner) {
     let mut bos_descriptor = [0; 256];
     let mut msos_descriptor = [0; 256];
     let mut control_buf = [0; 64];
-    let mut state = State::new();
     let mut builder = Builder::new(
         driver,
         usb_config,
@@ -139,19 +160,43 @@ async fn main(_spawner: Spawner) {
         &mut msos_descriptor,
         &mut control_buf,
     );
-    let mut class = CdcAcmClass::new(&mut builder, &mut state, CdcAcmConfig::new());
+    // The interface the chaoskey driver is meant for. High speed requires a
+    // 512-byte bulk endpoint; the driver asks for 64 bytes per read, so the
+    // packets written to it are never longer than that.
+    let mut stream_ep = {
+        let mut function = builder.function(USB_CLASS_VENDOR, 0, 0);
+        let mut interface = function.interface();
+        let mut alt = interface.alt_setting(USB_CLASS_VENDOR, 0, 0, None);
+        alt.endpoint_bulk_in(None, Default::default())
+    };
+    // The console: commands on a bulk OUT endpoint, replies on an interrupt
+    // IN endpoint. Not a serial port, and not bulk IN, because chaoskey
+    // matches on the USB ID alone and so is offered every interface of the
+    // device; it turns down any interface without a bulk IN endpoint.
+    let (mut console_out, mut console_in) = {
+        let mut function = builder.function(USB_CLASS_VENDOR, CONSOLE_SUBCLASS, 0);
+        let mut interface = function.interface();
+        let mut alt = interface.alt_setting(USB_CLASS_VENDOR, CONSOLE_SUBCLASS, 0, None);
+        let out = alt.endpoint_bulk_out(None, Default::default());
+        let in_ = alt.endpoint_interrupt_in_interval(None, CONSOLE_PACKET_BYTES, EndpointInterval::Microframes(1));
+        (out, in_)
+    };
     let mut usb = builder.build();
+
+    // Set while the console is sending an entropy reply: it has promised a
+    // byte count, so the stream must not take bytes from under it.
+    let console_draining = Cell::new(false);
 
     let console = async {
         let mut line = [0u8; 512];
         let mut line_len = 0;
         let mut packet = [0u8; 512];
         loop {
-            let n = match class.read_packet(&mut packet).await {
+            let n = match console_out.read(&mut packet).await {
                 Ok(n) => n,
                 Err(_) => {
                     line_len = 0;
-                    class.wait_connection().await;
+                    console_out.wait_enabled().await;
                     continue;
                 }
             };
@@ -189,19 +234,28 @@ async fn main(_spawner: Spawner) {
                     }
                 };
                 // a dropped connection shows up on the next read
-                let _ = send_all(&mut class, reply.as_bytes()).await;
+                let _ = send_all(&mut console_in, reply.as_bytes()).await;
                 match after {
                     After::Nothing => {}
                     After::Dump { offset, len } => {
                         // `execute` checked that the frame is available
                         if let Some(frame) = dvp.frame() {
-                            let _ = send_all(&mut class, &frame[offset..offset + len]).await;
+                            let _ = send_all(&mut console_in, &frame[offset..offset + len]).await;
                         }
-                        let _ = send_all(&mut class, b"ok\n").await;
+                        let _ = send_all(&mut console_in, b"ok\n").await;
                     }
-                    After::Entropy { len } => {
-                        let _ = send_entropy(&mut class, len).await;
-                        let _ = send_all(&mut class, b"ok\n").await;
+                    After::Entropy { max_bytes } => {
+                        // Whatever is there now, without waiting. Nothing
+                        // else takes bytes out while the flag is set.
+                        console_draining.set(true);
+                        let available = critical_section::with(|cs| entropy::POOL.borrow(cs).borrow().len());
+                        let len = available.min(max_bytes as usize);
+                        let mut header = Reply::<24>::new();
+                        let _ = writeln!(header, "data {len:x}");
+                        let _ = send_all(&mut console_in, header.as_bytes()).await;
+                        let _ = send_entropy(&mut console_in, len).await;
+                        console_draining.set(false);
+                        let _ = send_all(&mut console_in, b"ok\n").await;
                     }
                     After::Reset => {
                         Timer::after_millis(50).await;
@@ -242,7 +296,32 @@ async fn main(_spawner: Spawner) {
         }
     };
 
-    join4(usb.run(), console, heartbeat, servo).await;
+    // Entropy for the chaoskey driver: pool bytes, one packet per read. With
+    // an empty pool, or no reader, the endpoint simply answers NAK.
+    let stream = async {
+        let mut packet = [0u8; STREAM_PACKET_BYTES];
+        loop {
+            stream_ep.wait_enabled().await;
+            loop {
+                let n = if console_draining.get() {
+                    0
+                } else {
+                    critical_section::with(|cs| entropy::POOL.borrow(cs).borrow_mut().pop(&mut packet))
+                };
+                if n == 0 {
+                    Timer::after_millis(1).await;
+                    continue;
+                }
+                let sent = stream_ep.write(&packet[..n]).await;
+                packet.fill(0);
+                if sent.is_err() {
+                    break;
+                }
+            }
+        }
+    };
+
+    join5(usb.run(), console, heartbeat, servo, stream).await;
 }
 
 async fn execute<const N: usize>(
@@ -413,12 +492,7 @@ async fn execute<const N: usize>(
             illumination.borrow_mut().set_manual(range, duty);
         }
         Command::RequestEntropy { max_bytes } => {
-            // Whatever is there now, without waiting. Only this task takes
-            // bytes out, so they are still there when the reply is sent.
-            let available = critical_section::with(|cs| entropy::POOL.borrow(cs).borrow().len());
-            let len = available.min(max_bytes as usize);
-            let _ = writeln!(reply, "data {len:x}");
-            return Ok(After::Entropy { len });
+            return Ok(After::Entropy { max_bytes });
         }
         Command::Reset => return Ok(After::Reset),
         Command::Bootloader => return Ok(After::Bootloader),
@@ -433,42 +507,29 @@ fn byte(word: &str) -> Result<u8, &'static str> {
         .ok_or("bad hex byte")
 }
 
-/// Send `data`, ending the transfer with a short or zero-length packet.
-async fn send_all<'d, D: embassy_usb::driver::Driver<'d>>(
-    class: &mut CdcAcmClass<'d, D>,
-    data: &[u8],
-) -> Result<(), EndpointError> {
-    let max_packet = class.max_packet_size() as usize;
-    for chunk in data.chunks(max_packet) {
-        class.write_packet(chunk).await?;
-    }
-    if !data.is_empty() && data.len() % max_packet == 0 {
-        class.write_packet(&[]).await?;
+/// Send `data` in packets. The host reads packet by packet, so nothing
+/// marks the end.
+async fn send_all(endpoint: &mut impl EndpointIn, data: &[u8]) -> Result<(), EndpointError> {
+    for chunk in data.chunks(CONSOLE_PACKET_BYTES as usize) {
+        endpoint.write(chunk).await?;
     }
     Ok(())
 }
 
-/// Send `len` bytes out of the entropy pool as one transfer.
-async fn send_entropy<'d, D: embassy_usb::driver::Driver<'d>>(
-    class: &mut CdcAcmClass<'d, D>,
-    len: usize,
-) -> Result<(), EndpointError> {
-    let max_packet = (class.max_packet_size() as usize).min(512);
-    let mut packet = [0u8; 512];
+/// Send `len` bytes out of the entropy pool.
+async fn send_entropy(endpoint: &mut impl EndpointIn, len: usize) -> Result<(), EndpointError> {
+    let mut packet = [0u8; CONSOLE_PACKET_BYTES as usize];
     let mut left = len;
     let mut result = Ok(());
     while left > 0 && result.is_ok() {
-        let want = left.min(max_packet);
+        let want = left.min(packet.len());
         let got = critical_section::with(|cs| entropy::POOL.borrow(cs).borrow_mut().pop(&mut packet[..want]));
         debug_assert_eq!(got, want);
         if got == 0 {
             break;
         }
-        result = class.write_packet(&packet[..got]).await;
+        result = endpoint.write(&packet[..got]).await;
         left -= got;
-    }
-    if result.is_ok() && len > 0 && len % max_packet == 0 {
-        result = class.write_packet(&[]).await;
     }
     // do not leave handed-out bytes lying in RAM
     packet.fill(0);

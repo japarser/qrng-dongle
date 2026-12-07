@@ -1,11 +1,10 @@
 """Print the illumination loop's state several times a second.
 Usage: watch.py [seconds] [command to send first, e.g. "h 1"]"""
-import sys, time, glob
-from dongle import Dongle
+import sys, time
+from dongle import Dongle, wait_for_device
 
 t_end = float(sys.argv[1]) if len(sys.argv) > 1 else 6
-while not glob.glob('/dev/cu.usbmodem*'):
-    time.sleep(0.05)
+wait_for_device()
 time.sleep(0.3)
 d = Dongle(timeout=3)
 if len(sys.argv) > 2:
