@@ -15,9 +15,11 @@ const BANK_SEL: u8 = 0xff;
 const BANK_DSP: u8 = 0x00;
 const BANK_SENSOR: u8 = 0x01;
 
-/// CLKRC divider field: sensor clock = XCLK / (CLKRC + 1). With the 8 MHz
-/// XCLK this gives about 620 us per row.
-const CLKRC: u8 = 3;
+/// CLKRC: sensor clock = XCLK / (bits 5:0 + 1), doubled if bit 7 is set.
+/// Undivided, the 8 MHz XCLK gives about 6000 rows/s (167 us per row); the
+/// row handler takes about 112 us, so the next step up (the doubler) is out
+/// of reach.
+const CLKRC: u8 = 0;
 /// GAIN register value for the largest analogue gain (about x31).
 const GAIN_MAX: u8 = 0xff;
 /// Exposure times the sensor is given, in rows (a frame is 1248 rows).
