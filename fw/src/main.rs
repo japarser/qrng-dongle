@@ -26,7 +26,7 @@ mod sensor;
 
 use core::cell::{Cell, RefCell};
 use core::fmt::Write as _;
-use core::sync::atomic::Ordering;
+use core::sync::atomic::{AtomicU32, Ordering};
 
 use ch32_hal as hal;
 use console::{Command, LedCommand, Reply, Width};
@@ -63,6 +63,21 @@ use sensor::SCCB_ADDR;
 const USB_VENDOR_ID: u16 = 0x1d50;
 const USB_PRODUCT_ID: u16 = 0x60c6;
 const USB_CLASS_VENDOR: u8 = 0xff;
+
+/// Times the host has suspended the bus, and resumed it. The chaoskey
+/// driver turns on autosuspend, so on Linux this happens whenever the kernel
+/// has not read for a couple of seconds.
+static USB_SUSPENDS: AtomicU32 = AtomicU32::new(0);
+static USB_RESUMES: AtomicU32 = AtomicU32::new(0);
+
+struct BusEvents;
+
+impl embassy_usb::Handler for BusEvents {
+    fn suspended(&mut self, suspended: bool) {
+        let counter = if suspended { &USB_SUSPENDS } else { &USB_RESUMES };
+        counter.fetch_add(1, Ordering::Relaxed);
+    }
+}
 /// Interface subclass of the console (the entropy stream has 0); the host
 /// tools find the console by it.
 const CONSOLE_SUBCLASS: u8 = 1;
@@ -152,6 +167,7 @@ async fn main(_spawner: Spawner) {
     let mut bos_descriptor = [0; 256];
     let mut msos_descriptor = [0; 256];
     let mut control_buf = [0; 64];
+    let mut bus_events = BusEvents;
     let mut builder = Builder::new(
         driver,
         usb_config,
@@ -181,6 +197,7 @@ async fn main(_spawner: Spawner) {
         let in_ = alt.endpoint_interrupt_in_interval(None, CONSOLE_PACKET_BYTES, EndpointInterval::Microframes(1));
         (out, in_)
     };
+    builder.handler(&mut bus_events);
     let mut usb = builder.build();
 
     // Set while the console is sending an entropy reply: it has promised a
@@ -484,6 +501,12 @@ async fn execute<const N: usize>(
                 led.max_duty(),
                 illumination.exposure_rows(),
                 illumination.status().name()
+            );
+            let _ = writeln!(
+                reply,
+                "usb_suspends={:x} usb_resumes={:x}",
+                USB_SUSPENDS.load(Ordering::Relaxed),
+                USB_RESUMES.load(Ordering::Relaxed)
             );
         }
         Command::Led(LedCommand::Auto) => illumination.borrow_mut().set_auto(),
