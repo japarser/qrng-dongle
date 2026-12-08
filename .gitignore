@@ -9,3 +9,7 @@ reports/*.png
 tools/*.jar
 core
 logs/
+
+# order paperwork (shipping address, order numbers): never commit
+ORDER_QUOTE.md
+order_screens/
