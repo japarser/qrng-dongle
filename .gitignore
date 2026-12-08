@@ -13,3 +13,4 @@ logs/
 # order paperwork (shipping address, order numbers): never commit
 ORDER_QUOTE.md
 order_screens/
+.DS_Store

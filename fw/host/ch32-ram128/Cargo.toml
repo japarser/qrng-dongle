@@ -1,0 +1,13 @@
+[package]
+name = "ch32-ram128"
+version = "0.1.0"
+edition = "2021"
+
+# Host tool; not part of the firmware build (fw/.cargo/config.toml sets a
+# RISC-V target for everything below fw/, so build with
+# `cargo run --target aarch64-apple-darwin`).
+[workspace]
+
+[dependencies]
+wchisp = "=0.3.0"
+anyhow = "1"
