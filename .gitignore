@@ -9,3 +9,4 @@ reports/*.png
 tools/*.jar
 core
 logs/
+.DS_Store
