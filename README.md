@@ -34,7 +34,7 @@ entropy stream over USB.
 
 ## Firmware
 
-`fw/` builds with Rust for `riscv32imac`. As of 0.6 the dongle enumerates with
+`fw/` builds with Rust for `riscv32imafc-unknown-none-elf`. As of 0.6 the dongle enumerates with
 the USB ID of the (discontinued) ChaosKey, so the Linux `chaoskey` driver binds
 to it and feeds the kernel's entropy pool; a console mode and the scripts in
 `fw/host/` are there for looking at raw frames and checking the output.
