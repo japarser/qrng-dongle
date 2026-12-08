@@ -34,10 +34,22 @@ entropy stream over USB.
 
 ## Firmware
 
-`fw/` builds with Rust for `riscv32imafc-unknown-none-elf`. As of 0.6 the dongle enumerates with
-the USB ID of the (discontinued) ChaosKey, so the Linux `chaoskey` driver binds
-to it and feeds the kernel's entropy pool; a console mode and the scripts in
-`fw/host/` are there for looking at raw frames and checking the output.
+`fw/` builds with Rust for `riscv32imafc-unknown-none-elf`. From power-up it
+harvests entropy from the camera into a pool, and the dongle offers that pool
+to the host in two ways, over two USB vendor interfaces:
+
+1. **Linux `chaoskey` driver (no host software needed).** The dongle
+   enumerates with the USB ID of the discontinued ChaosKey (`1d50:60c6`) and
+   has a bulk IN endpoint that hands out raw pool bytes, 64 at a time, which is
+   exactly what the in-kernel `chaoskey` driver reads. Plug it into a Linux
+   machine and it becomes a kernel hardware RNG source (`/dev/hwrng`, and it
+   feeds the kernel's entropy pool).
+2. **The dongle's own console protocol.** A second interface speaks a small
+   text protocol specific to this project: one command per line, numbers in
+   hex, replies ending in `ok` or `err <reason>`. It can drain entropy (`e`),
+   dump raw camera frames (`d`) and drive the sensor, LED and capture settings
+   directly. The Python tools in `fw/host/` talk this protocol; use it on
+   macOS/Windows, or when you want to inspect what the sensor is doing.
 
 ## Status
 
